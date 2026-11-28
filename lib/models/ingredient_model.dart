@@ -162,6 +162,8 @@ class IngredientModel {
   static final _firestore = FirebaseFirestore.instance;
   static final _auth = FirebaseAuth.instance;
 
+
+
   static Future<List<IngredientModel>> fetchIngredients() async {
     final userId = _auth.currentUser?.uid;
     if (userId == null) return [];

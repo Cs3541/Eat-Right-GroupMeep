@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../presenters/ingredient_presenter.dart';
+import '../models/ingredient_model.dart';
 
 class SelectedItem {
   final String name;
@@ -22,38 +24,44 @@ class ItemSelectorScreen extends StatefulWidget {
 
 class _ItemSelectorScreenState extends State<ItemSelectorScreen> {
   // 1. Your master list of searchable items
-  final List<String> _allItems = [
-    'Apples',
-    'Bananas',
-    'Carrots',
-    'Chicken Breast',
-    'Olive Oil',
-    'Rice',
-    'Tomatoes',
-  ];
+  // final List<String> _allItems = [
+  //   'Apples',
+  //   'Bananas',
+  //   'Carrots',
+  //   'Chicken Breast',
+  //   'Olive Oil',
+  //   'Rice',
+  //   'Tomatoes',
+  // ];
+
+  final IngredientPresenter presenter = IngredientPresenter();
+  List<IngredientModel> get _allIngredients => presenter.ingredients;
+  bool _isLoading = true;
+
+  
 
   // 2. Your new list holding selected items + their amounts
-  final List<SelectedItem> _selectedItems = [];
+  final List<SelectedItem> _selectedIngredients = [];
 
   void _addItem(String itemName) {
     // Optional: Prevent duplicates
-    if (_selectedItems.any((item) => item.name == itemName)) return;
+    if (_selectedIngredients.any((item) => item.name == itemName)) return;
 
     setState(() {
-      _selectedItems.add(SelectedItem(name: itemName));
+      _selectedIngredients.add(SelectedItem(name: itemName));
     });
   }
 
   void _removeItem(int index) {
     setState(() {
-      _selectedItems[index].dispose();
-      _selectedItems.removeAt(index);
+      _selectedIngredients[index].dispose();
+      _selectedIngredients.removeAt(index);
     });
   }
 
   @override
   void dispose() {
-    for (var item in _selectedItems) {
+    for (var item in _selectedIngredients) {
       item.dispose();
     }
     super.dispose();
@@ -73,9 +81,10 @@ class _ItemSelectorScreenState extends State<ItemSelectorScreen> {
                 if (textEditingValue.text.isEmpty) {
                   return const Iterable<String>.empty();
                 }
-                return _allItems.where((item) => item
+                return _allIngredients.where((item) => item.name
                     .toLowerCase()
-                    .contains(textEditingValue.text.toLowerCase()));
+                    .contains(textEditingValue.text.toLowerCase()))
+                    .map((item) => item.name); //maybe fix? nope.
               },
               onSelected: (String selection) {
                 _addItem(selection);
@@ -97,9 +106,9 @@ class _ItemSelectorScreenState extends State<ItemSelectorScreen> {
             // SELECTED LIST WITH AMOUNT INPUTS
             Expanded(
               child: ListView.builder(
-                itemCount: _selectedItems.length,
+                itemCount: _selectedIngredients.length,
                 itemBuilder: (context, index) {
-                  final item = _selectedItems[index];
+                  final item = _selectedIngredients[index];
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     child: Padding(
