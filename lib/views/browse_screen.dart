@@ -15,6 +15,74 @@ class BrowseScreen extends StatefulWidget {
 }
 
 class _BrowseScreenState extends State<BrowseScreen> {
+
+  // 1. Your original master list
+  final List<String> _allItems = [
+    'Apple',
+    'Banana',
+    'Blueberry',
+    'Cherry',
+    'Dragonfruit',
+    'Grape',
+    'Kiwi',
+    'Mango',
+    'Orange',
+    'Peach',
+    'Pineapple',
+    'Strawberry',
+  ];
+
+  // 2. The list updated by the search bar
+  List<String> _filteredItems = [];
+
+  // 3. The target list holding your selected items
+  final List<String> _selectedItems = [];
+
+  // 3. Controllers to manage text and focus state
+  final TextEditingController _tagSearchController = TextEditingController();
+  final FocusNode _tagSearchFocusNode = FocusNode();
+  bool _isTagSearchFocused = false;
+
+  @override
+  void dispose() {
+    _tagSearchController.dispose();
+    _tagSearchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _filterTags(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredItems = List.from(_allItems);
+      } else {
+        _filteredItems = _allItems
+            .where((item) => item.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+      }
+    });
+  }
+
+  // Add item to the selected list (preventing duplicates)
+  void _selectTag(String item) {
+    setState(() {
+      if (!_selectedItems.contains(item)) {
+        _selectedItems.add(item);
+      }
+      // Optional: Clear search and close dropdown after selection
+      _tagSearchController.clear();
+      _filteredItems = List.from(_allItems);
+      _tagSearchFocusNode.unfocus();
+    });
+  }
+
+  // Remove item from the selected list
+  void _removeTag(String item) {
+    setState(() {
+      _selectedItems.remove(item);
+    });
+  }
+
+
   final RecipePresenter presenter = RecipePresenter();
   bool _isLoading = true;
 
@@ -28,6 +96,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
     super.initState();
     _loadRecipes();
     _filteredRecipes = recipes;
+    _filteredItems = List.from(_allItems);
+
+    // Listen for focus changes to show/hide the search list
+    _tagSearchFocusNode.addListener(() {
+      setState(() {
+        _isTagSearchFocused = _tagSearchFocusNode.hasFocus;
+      });
+    });
   }
 
 
@@ -97,6 +173,119 @@ class _BrowseScreenState extends State<BrowseScreen> {
   //   _searchController.dispose();
   //   super.dispose();
   // }
+
+  @override
+  Widget tagsBody() {
+    return GestureDetector(
+      // Tapping outside the search bar unfocuses it and hides the list
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Search Bar
+              TextField(
+                controller: _tagSearchController,
+                focusNode: _tagSearchFocusNode,
+                onChanged: _filterTags,
+                decoration: InputDecoration(
+                  hintText: 'Tap to search items...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _isTagSearchFocused
+                      ? IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _tagSearchController.clear();
+                            _filterTags('');
+                            _tagSearchFocusNode.unfocus();
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+
+              // First List: Appears ONLY when the search bar is focused
+              if (_isTagSearchFocused)
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 200),
+                  margin: const EdgeInsets.only(top: 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 6,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: _filteredItems.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: Center(child: Text('No matching items')),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _filteredItems.length,
+                          itemBuilder: (context, index) {
+                            final item = _filteredItems[index];
+                            final isAlreadySelected =
+                                _selectedItems.contains(item);
+
+                            return ListTile(
+                              title: Text(item),
+                              trailing: Icon(
+                                isAlreadySelected
+                                    ? Icons.check_circle
+                                    : Icons.add_circle_outline,
+                                color: isAlreadySelected ? Colors.green : null,
+                              ),
+                              onTap: () => _selectTag(item),
+                            );
+                          },
+                        ),
+                ),
+
+              const SizedBox(height: 24),
+              const Text(
+                'Selected Items:',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+
+              // Second List: Displays chosen items
+              Expanded(
+                child: _selectedItems.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'No items selected yet.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: _selectedItems.length,
+                        itemBuilder: (context, index) {
+                          final item = _selectedItems[index];
+                          return Card(
+                            child: ListTile(
+                              title: Text(item),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.red),
+                                onPressed: () => _removeTag(item),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      }
+  
 
   @override
   Widget build(BuildContext context) {
@@ -194,115 +383,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
               "Filter:"
             ),
             // 3. Filter section
-            Row(
-              children: [
-                // Filter by Meal Type
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterMealType,
-                    decoration: InputDecoration(
-                      labelText: 'Meal Type',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterMealTypeOptions.map((String search) {
-                      return DropdownMenuItem<String>(
-                        value: search,
-                        child: Text(search),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterMealType = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-                // Filter by Ingredients
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterIngredients,
-                    decoration: InputDecoration(
-                      labelText: 'Ingredients',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterIngredientsOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterIngredients = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-              
-                // Filter by Ethnicity
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterEthnicity,
-                    decoration: InputDecoration(
-                      labelText: 'Ethnicity',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterEthnicityOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterEthnicity = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-                // Filter by Other
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterOther,
-                    decoration: InputDecoration(
-                      labelText: 'Other',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterOtherOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterOther = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-
-              ],
-            ),
+            tagsBody(),
             const SizedBox(height: 10.0),
             
             // Button to navigate to the Recipe Page
