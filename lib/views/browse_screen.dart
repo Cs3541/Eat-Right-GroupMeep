@@ -50,10 +50,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
     }
 
     setState(() {
-      if (_selectedSort == 'Date Posted') {
+      if (_selectedSort == 'Servings') {
         _filteredRecipes = results;
 
-        _filteredRecipes.sort((a, b) => a.rating.compareTo(b.rating));
+        _filteredRecipes.sort((a, b) => a.servings.compareTo(b.servings));
       } else {
         _filteredRecipes = results;
       }
@@ -74,7 +74,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   // State for SortBy dropdown
   String? _selectedSort;
-  final List<String> _sortOptions = ['Rating', 'Alphabetical(title)', 'Date Posted'];
+  final List<String> _sortOptions = ['Alphabetical(title)', 'Servings', 'Date Posted'];
 
   // State for FilterMealType dropdown
   String? _filterMealType;
