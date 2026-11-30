@@ -3,7 +3,7 @@ import 'package:groupmeepeatright/models/recipe_model.dart';
 import 'recipe_page.dart';
 import 'create_recipe_screen.dart';
 import '../presenters/recipe_presenter.dart';
-import 'search_test2.dart';
+import 'search_test.dart';
 
 //Branching successful?
 
