@@ -1,106 +1,85 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'dart:async';
+import 'package:flutter/material.dart';
 
-class SelectedItem {
-  final String id;
-  final String name;
-  double amount;
-  final TextEditingController amountController;
-
-  SelectedItem({
-    required this.id,
-    required this.name,
-    this.amount = 1.0,
-  }) : amountController = TextEditingController(text: amount.toString());
-}
-
-
-class IngredientSearchScreen extends StatefulWidget {
-  const IngredientSearchScreen({super.key});
+class FirestoreSearchScreen extends StatefulWidget {
+  const FirestoreSearchScreen({super.key});
 
   @override
-  State<IngredientSearchScreen> createState() => _IngredientSearchScreenState();
+  State<FirestoreSearchScreen> createState() => _FirestoreSearchScreenState();
 }
 
-class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
+class _FirestoreSearchScreenState extends State<FirestoreSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final List<SelectedItem> _selectedItems = [];
   String _searchQuery = '';
-  Timer? _debounce;
+  
+  // Stores the document IDs of selected items
+  final Set<String> _selectedItemIds = {};
 
   @override
   void dispose() {
     _searchController.dispose();
-    _debounce?.cancel();
-    for (var item in _selectedItems) {
-      item.amountController.dispose();
-    }
     super.dispose();
   }
 
-  void _onSearchChanged(String query) {
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      setState(() {
-        _searchQuery = query.trim().toLowerCase();
-      });
-    });
-  }
-
-  void _addItem(String id, String name) {
-    // Prevent duplicates; optionally increment amount instead
-    final exists = _selectedItems.any((item) => item.id == id);
-    if (!exists) {
-      setState(() {
-        _selectedItems.add(SelectedItem(id: id, name: name));
-      });
-    }
-  }
-
-  void _removeItem(int index) {
-    setState(() {
-      _selectedItems[index].amountController.dispose();
-      _selectedItems.removeAt(index);
-    });
-  }
-
+  /// Builds the Firestore query based on the current search text
   Stream<QuerySnapshot> _buildSearchStream() {
     final collection = FirebaseFirestore.instance.collection('nutrition');
 
     if (_searchQuery.isEmpty) {
-      return collection.limit(15).snapshots();
+      // Return default items (limited to save reads) when search is empty
+      return collection.orderBy('name').limit(20).snapshots();
     }
 
-    // Firestore prefix search trick using '\uf8ff'
+    // Prefix search ("starts with") using Firestore range queries
     return collection
-        .where('name_lowercase', isGreaterThanOrEqualTo: _searchQuery)
-        .where('name_lowercase', isLessThanOrEqualTo: '$_searchQuery\uf8ff')
-        .limit(15)
+        .where('name', isGreaterThanOrEqualTo: _searchQuery)
+        .where('name', isLessThanOrEqualTo: '$_searchQuery\uf8ff')
+        .limit(20)
         .snapshots();
+  }
+
+  void _toggleSelection(String docId) {
+    setState(() {
+      if (_selectedItemIds.contains(docId)) {
+        _selectedItemIds.remove(docId);
+      } else {
+        _selectedItemIds.add(docId);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Search & Select Items')),
+      appBar: AppBar(
+        title: const Text('Search & Select'),
+        actions: [
+          if (_selectedItemIds.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                // Return selected IDs to the previous screen
+                Navigator.pop(context, _selectedItemIds.toList());
+              },
+              child: Text('Done (${_selectedItemIds.length})'),
+            ),
+        ],
+      ),
       body: Column(
         children: [
-          // 1. Search Bar
+          // 1. Search Input
           Padding(
             padding: const EdgeInsets.all(12.0),
             child: TextField(
               controller: _searchController,
-              onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search Firebase collection...',
+                hintText: 'Search items...',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
-                          _onSearchChanged('');
+                          setState(() => _searchQuery = '');
                         },
                       )
                     : null,
@@ -108,61 +87,21 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value.trim();
+                });
+              },
             ),
           ),
+
+          // 2. Live Results List
           Expanded(
-              child: ListView.builder(
-                itemCount: _selectedItems.length,
-                itemBuilder: (context, index) {
-                  final item = _selectedItems[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      child: Row(
-                        children: [
-                          // Item Name
-                          Expanded(
-                            child: Text(
-                              item.name,
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                          ),
-                          // Amount Text Box
-                          SizedBox(
-                            width: 80,
-                            child: TextField(
-                              controller: item.amountController,
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.center,
-                              decoration: const InputDecoration(
-                                labelText: 'Qty',
-                                border: OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          // Delete Button
-                          IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () => _removeItem(index),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          // 2. Live Firestore Search Results
-          Expanded(
-            flex: 1,
             child: StreamBuilder<QuerySnapshot>(
               stream: _buildSearchStream(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(child: Text('Something went wrong.'));
+                  return Center(child: Text('Error: ${snapshot.error}'));
                 }
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -173,20 +112,20 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
                   return const Center(child: Text('No matching items found.'));
                 }
 
+                // 3. Selectable List Items
                 return ListView.builder(
                   itemCount: docs.length,
                   itemBuilder: (context, index) {
                     final doc = docs[index];
                     final data = doc.data() as Map<String, dynamic>;
-                    final name = data['name'] ?? 'Unnamed';
+                    final itemName = data['name'] ?? 'Unnamed Item';
+                    final isSelected = _selectedItemIds.contains(doc.id);
 
-                    return ListTile(
-                      title: Text(name),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.add_circle_outline),
-                        onPressed: () => _addItem(doc.id, name),
-                      ),
-                      onTap: () => _addItem(doc.id, name),
+                    return CheckboxListTile(
+                      title: Text(itemName),
+                      subtitle: Text(data['category'] ?? ''),
+                      value: isSelected,
+                      onChanged: (_) => _toggleSelection(doc.id),
                     );
                   },
                 );
@@ -198,6 +137,7 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
     );
   }
 }
+
 
 
 
