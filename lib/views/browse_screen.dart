@@ -3,7 +3,7 @@ import 'package:groupmeepeatright/models/recipe_model.dart';
 import 'recipe_page.dart';
 import 'create_recipe_screen.dart';
 import '../presenters/recipe_presenter.dart';
-import 'search_test.dart';
+import 'search_test2.dart';
 
 //Branching successful?
 
@@ -311,7 +311,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 // Navigate to the second page
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => IngredientSearchScreen()),
+                  MaterialPageRoute(builder: (context) => SearchAndSelectScreen()),
                 );
               },
               child: const Text('Go to Search Page'),
