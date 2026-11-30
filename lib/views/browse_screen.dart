@@ -36,6 +36,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
     List<RecipeModel> results = [];
     if (enteredKeyword.isEmpty) {
       results = recipes;
+    } 
+    if (_selectedSearch == 'Creator') {
+      results = recipes
+          .where((recipe) =>
+              recipe.createdBy.toLowerCase().contains(enteredKeyword.toLowerCase()))
+          .toList();
     } else {
       results = recipes
           .where((recipe) =>
@@ -44,7 +50,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
     }
 
     setState(() {
-      _filteredRecipes = results;
+      if (_selectedSort == 'Date Posted') {
+        _filteredRecipes = results;
+
+        _filteredRecipes.sort((a, b) => a.rating.compareTo(b.rating));
+      } else {
+        _filteredRecipes = results;
+      }
     });
   }
 

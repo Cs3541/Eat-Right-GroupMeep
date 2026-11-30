@@ -6,7 +6,7 @@ class RecipeModel {
   final String title;
   // final String recipeId;
   final String createdBy;
-  // double? rating;
+  double rating = -1;
   final String image;
   final String tags;
   final double servings;
@@ -15,8 +15,7 @@ class RecipeModel {
   final String directions;
   final String notes;
 
-  RecipeModel({required this.title, /* required this.recipeId, */ required this.createdBy, /* this.rating, */ required this.image, required this.tags, required this.servings, required this.minutes, required this.ingredients, required this.directions, required this.notes});
-
+  RecipeModel({required this.title, /* required this.recipeId, */ required this.createdBy, this.rating = -1, required this.image, required this.tags, required this.servings, required this.minutes, required this.ingredients, required this.directions, required this.notes});
   static final _firestore = FirebaseFirestore.instance;
   static final _auth = FirebaseAuth.instance;
 
@@ -36,7 +35,7 @@ class RecipeModel {
         title: data['title'],
         // recipeId: data['RecipeId'],
         createdBy: data['createdBy'],
-        // rating: data['rating'],
+        rating: data['rating'],
         image: data['image'],
         tags: data['tags'],
         servings: (data['servings'] as num).toDouble(),
@@ -48,14 +47,14 @@ class RecipeModel {
       }).toList();
     }
 
-    static Future<void> addRecipe(String title, String createdBy, /* double? rating, */ String image, String tags, double servings, double minutes, String ingredients, String directions, String notes) async {
+    static Future<void> addRecipe(String title, String createdBy, double? rating, String image, String tags, double servings, double minutes, String ingredients, String directions, String notes) async {
 
       final newRef = _firestore.collection('recipes').doc();
       await newRef.set({
         // 'RecipeId': newRef.id,
         'title': title,
         'createdBy': createdBy,
-        // 'rating': rating,
+        'rating': rating,
         'image': image,
         'tags': tags,
         'servings': servings,
