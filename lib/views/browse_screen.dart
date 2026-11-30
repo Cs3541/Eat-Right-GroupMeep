@@ -115,6 +115,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
             ),
             const SizedBox(height: 10.0),
 
+            // Text(
+            //   NutritionData.fromString('assets/files/nutrition.csv').getNames().isEmpty
+            //       ? 'No items available.'
+            //       : NutritionData.fromString('assets/files/nutrition.csv').getNames().join(', ')
+            // ),
+
             // 2. Two Dropdown Menus Next to Each Other
             Row(
               children: [
@@ -293,7 +299,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 // Navigate to the second page
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => FirestoreSearchScreen()),
+                  MaterialPageRoute(builder: (context) => IngredientSearchScreen()),
                 );
               },
               child: const Text('Go to Search Page'),
