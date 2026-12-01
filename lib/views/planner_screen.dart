@@ -153,6 +153,95 @@ class EventStorage {
   }
 }
 
+// ---------- Nutrition totals ----------
+
+/// Totals `calories`, `protein_g`, `carbohydrate_g` and `fat_g` for every
+/// event in allEvents.json dated from [startDate] to [endDate] (both
+/// inclusive, compared by date only).
+///
+/// [startDate] defaults to 1/1/2000 and [endDate] to `now`
+/// (DateTime.now() at the time of the call). Each event's
+/// title is looked up by `name` in nutrition.csv; duplicates are counted
+/// once per event. Titles not found in the CSV are skipped and empty cells
+/// count as 0.
+///
+/// Returns one key/value pair per field, e.g. `MapEntry('calories', 1250.0)`.
+Future<List<MapEntry<String, double>>> sumNutritionForEvents({
+  DateTime? startDate,
+  DateTime? endDate,
+  NutritionData? nutritionData,
+}) =>
+    _sumNutrition(
+      startDate: startDate,
+      endDate: endDate,
+      nutritionData: nutritionData,
+      completedOnly: false,
+    );
+
+/// Same as [sumNutritionForEvents], but only counts events whose
+/// `completed` field is true.
+Future<List<MapEntry<String, double>>> sumCompletedNutritionForEvents({
+  DateTime? startDate,
+  DateTime? endDate,
+  NutritionData? nutritionData,
+}) =>
+    _sumNutrition(
+      startDate: startDate,
+      endDate: endDate,
+      nutritionData: nutritionData,
+      completedOnly: true,
+    );
+
+Future<List<MapEntry<String, double>>> _sumNutrition({
+  DateTime? startDate,
+  DateTime? endDate,
+  NutritionData? nutritionData,
+  required bool completedOnly,
+}) async {
+  // Dart only allows constant default values, so the "default to now"
+  // value is captured here and used whenever endDate is not given.
+  final DateTime now = DateTime.now();
+  final start = startDate ?? DateTime(2000, 1, 1);
+  final end = endDate ?? now;
+  final startDay = DateTime(start.year, start.month, start.day);
+  final endDay = DateTime(end.year, end.month, end.day);
+
+  final data = nutritionData ??
+      await (_WeeklyCalendarScreenState._nutritionFuture ??=
+          NutritionData.fromAsset(_WeeklyCalendarScreenState._nutritionAsset));
+
+  // Let any queued save finish so the file reflects the latest edits.
+  await EventStorage._pendingWrite;
+  final events = await EventStorage.load();
+
+  final totals = <String, double>{
+    for (final field in NutritionData.macroFields) field: 0.0,
+  };
+
+  for (final entry in events.entries) {
+    final day = entry.key;
+    if (day.isBefore(startDay) || day.isAfter(endDay)) continue;
+
+    for (final event in entry.value) {
+      if (completedOnly && !event.completed) continue;
+
+      final Map<String, Object?> values;
+      try {
+        values = data.getFieldValues(event.title);
+      } on ArgumentError {
+        debugPrint('No nutrition entry for "${event.title}"; skipped.');
+        continue;
+      }
+
+      for (final field in NutritionData.macroFields) {
+        totals[field] = totals[field]! + ((values[field] as double?) ?? 0.0);
+      }
+    }
+  }
+
+  return totals.entries.toList();
+}
+
 class WeeklyCalendarScreen extends StatefulWidget {
   const WeeklyCalendarScreen({super.key, this.nutritionData});
 
