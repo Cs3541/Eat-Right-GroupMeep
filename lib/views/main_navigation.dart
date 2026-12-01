@@ -43,7 +43,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         final List<Widget> loggedInScreens = [
           HomeScreen(),
           DashboardPage(),
-          BrowseScreen(),
+          //BrowseScreen(),
           CalendarApp(),
           AnalyticsPageScreen(),
           ProfileScreen(),

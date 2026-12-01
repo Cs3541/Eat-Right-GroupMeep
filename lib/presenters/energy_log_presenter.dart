@@ -9,9 +9,9 @@ class EnergyLogPresenter {
     _energyLog..clear()..addAll(fetched);
   }
 
-  Future<void> addEnergyLog(String dateEnergy, String logEnergy) async {
-    await EnergyLog.addEnergyLog(dateEnergy, logEnergy);
-    _energyLog.add(EnergyLog(dateEnergy: dateEnergy, logEnergy: logEnergy));
+  Future<void> addEnergyLog(String dateEnergy, String logEnergy, String energyLabelIdLog) async {
+    await EnergyLog.addEnergyLog(dateEnergy, logEnergy, energyLabelIdLog);
+    _energyLog.add(EnergyLog(dateEnergy: dateEnergy, logEnergy: logEnergy, energyLabelIdLog: energyLabelIdLog));
   }
 
   int get totalLogCount => _energyLog.length;
