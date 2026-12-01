@@ -1,11 +1,11 @@
 import '../models/nutrition_data.dart';
 import 'package:flutter/material.dart';
 
-class SelectedItem {
+class SelectedIngredient {
   final String name;
   final TextEditingController amountController;
 
-  SelectedItem({required this.name, String initialAmount = '1'})
+  SelectedIngredient({required this.name, String initialAmount = '1'})
       : amountController = TextEditingController(text: initialAmount);
 
   // Clean up the controller when the item is removed
@@ -28,30 +28,30 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
   NutritionData? _nutritionData;
 
   // 1. Master list of searchable items, populated from NutritionData.searchNames
-  List<String> _allItems = [];
+  List<String> _allIngredients = [];
 
   bool _isLoading = true;
   String? _loadError;
 
   // 2. List holding selected items + their amounts
-  final List<SelectedItem> _selectedItems = [];
+  final List<SelectedIngredient> _selectedIngredients = [];
 
   @override
   void initState() {
     super.initState();
-    _loadItems();
+    _loadIngredients();
   }
 
   /// Assets must be loaded asynchronously, so the CSV is read with
   /// NutritionData.fromAsset and the names are filled in once it arrives.
-  Future<void> _loadItems() async {
+  Future<void> _loadIngredients() async {
     try {
       final data = await NutritionData.fromAsset(_csvAsset);
       if (!mounted) return;
       setState(() {
         _nutritionData = data;
         // An empty query returns every name in file order.
-        _allItems = data.searchNames('');
+        _allIngredients = data.searchNames('');
         _isLoading = false;
       });
     } catch (e) {
@@ -63,25 +63,25 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
     }
   }
 
-  void _addItem(String itemName) {
+  void _addIngredient(String itemName) {
     // Optional: Prevent duplicates
-    if (_selectedItems.any((item) => item.name == itemName)) return;
+    if (_selectedIngredients.any((item) => item.name == itemName)) return;
 
     setState(() {
-      _selectedItems.add(SelectedItem(name: itemName));
+      _selectedIngredients.add(SelectedIngredient(name: itemName));
     });
   }
 
-  void _removeItem(int index) {
+  void _removeIngredient(int index) {
     setState(() {
-      _selectedItems[index].dispose();
-      _selectedItems.removeAt(index);
+      _selectedIngredients[index].dispose();
+      _selectedIngredients.removeAt(index);
     });
   }
 
   @override
   void dispose() {
-    for (var item in _selectedItems) {
+    for (var item in _selectedIngredients) {
       item.dispose();
     }
     super.dispose();
@@ -90,7 +90,7 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Select Items & Amounts')),
+      appBar: AppBar(title: const Text('Select Ingredients & Amounts')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: _buildBody(),
@@ -121,14 +121,14 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
             return _nutritionData!.searchNames(query);
           },
           onSelected: (String selection) {
-            _addItem(selection);
+            _addIngredient(selection);
           },
           fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
             return TextField(
               controller: controller,
               focusNode: focusNode,
               decoration: InputDecoration(
-                labelText: 'Search ${_allItems.length} items...',
+                labelText: 'Search ${_allIngredients.length} items...',
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
               ),
@@ -140,9 +140,9 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
         // SELECTED LIST WITH AMOUNT INPUTS
         Expanded(
           child: ListView.builder(
-            itemCount: _selectedItems.length,
+            itemCount: _selectedIngredients.length,
             itemBuilder: (context, index) {
-              final item = _selectedItems[index];
+              final item = _selectedIngredients[index];
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
@@ -150,7 +150,7 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Row(
                     children: [
-                      // Item Name
+                      // Ingredient Name
                       Expanded(
                         child: Text(
                           item.name,
@@ -174,7 +174,7 @@ class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
                       // Delete Button
                       IconButton(
                         icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => _removeItem(index),
+                        onPressed: () => _removeIngredient(index),
                       ),
                     ],
                   ),

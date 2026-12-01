@@ -1,6 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../models/nutrition_data.dart';
+
+import '../presenters/auth_presenter.dart';
+
+final AuthPresenter _presenter = AuthPresenter();
+
+class SelectedIngredient {
+  final String name;
+  final TextEditingController amountController;
+
+  SelectedIngredient({required this.name, String initialAmount = '1'})
+      : amountController = TextEditingController(text: initialAmount);
+
+  // Clean up the controller when the item is removed
+  void dispose() {
+    amountController.dispose();
+  }
+}
 
 class CreateRecipeScreen extends StatefulWidget {
   const CreateRecipeScreen({super.key});
@@ -10,6 +28,63 @@ class CreateRecipeScreen extends StatefulWidget {
 }
 
 class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
+
+  static const String _csvAsset = 'assets/files/nutrition.csv';
+
+  // Loaded nutrition data (null until the CSV asset has been read)
+  NutritionData? _nutritionData;
+
+  // 1. Master list of searchable items, populated from NutritionData.searchNames
+  List<String> _allIngredients = [];
+
+  bool _isLoading = true;
+  String? _loadError;
+
+  // 2. List holding selected items + their amounts
+  final List<SelectedIngredient> _selectedIngredients = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadIngredients();
+  }
+
+  /// Assets must be loaded asynchronously, so the CSV is read with
+  /// NutritionData.fromAsset and the names are filled in once it arrives.
+  Future<void> _loadIngredients() async {
+    try {
+      final data = await NutritionData.fromAsset(_csvAsset);
+      if (!mounted) return;
+      setState(() {
+        _nutritionData = data;
+        // An empty query returns every name in file order.
+        _allIngredients = data.searchNames('');
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not load nutrition data: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _addIngredient(String itemName) {
+    // Optional: Prevent duplicates
+    if (_selectedIngredients.any((item) => item.name == itemName)) return;
+
+    setState(() {
+      _selectedIngredients.add(SelectedIngredient(name: itemName));
+    });
+  }
+
+  void _removeIngredient(SelectedIngredient ingredient) {
+    setState(() {
+      ingredient.dispose();
+      _selectedIngredients.remove(ingredient);
+    });
+  }
 
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _imageController = TextEditingController();
@@ -24,30 +99,40 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
 
   //Function to send data to Firestore
   Future<void> _saveData() async {
+
+    final ingredientAmounts = _selectedIngredients.map((ingredient) => {
+      'Name': ingredient.name,
+      'Amount': double.tryParse(ingredient.amountController.text.trim()) ?? 0.0,
+    }).toList();
     final title = _titleController.text.trim();
-    final createdBy = FirebaseAuth.instance.currentUser;
+    final creatorID = FirebaseAuth.instance.currentUser;
+    final creatorEmail = _presenter.getCurrentUserEmail() ?? 'Unknown user';
     final image = _imageController.text.trim();
-    final ingredients = _ingredientsController.text.trim();
+    // final ingredients = _ingredientsController.text.trim();
     final directions = _directionsController.text.trim();
     final notes = _notesController.text.trim();
     final tags = _tagsController.text.trim();
     final servings = double.tryParse(_servingsController.text.trim()) ?? 0.0;
     final minutes = double.tryParse(_minutesController.text.trim()) ?? 0.0;
 
-    if (title.isEmpty || image.isEmpty || ingredients.isEmpty || directions.isEmpty || notes.isEmpty || tags.isEmpty || servings <= 0 || minutes <= 0) return; // Prevent saving blank entries
+    if (title.isEmpty || image.isEmpty || ingredientAmounts.isEmpty || directions.isEmpty || notes.isEmpty || tags.isEmpty || servings <= 0 || minutes <= 0) return; // Prevent saving blank entries
 
     try {
       await FirebaseFirestore.instance.collection('recipes').add({
         'title': title,
-        'createdBy': createdBy?.uid,
+        'createdBy': creatorID?.uid,
+        'creatorEmail': creatorEmail,
         'image': image,
-        'ingredients': ingredients,
+        'ingredients': _selectedIngredients.map((ingredient) => {
+          'Name': ingredient.name,
+          'Amount': double.tryParse(ingredient.amountController.text.trim()) ?? 0.0,
+        }).toList(),
         'directions': directions,
         'notes': notes,
         'tags': tags,
         'servings': servings,
         'minutes': minutes,
-        // 'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': FieldValue.serverTimestamp(),
       });
 
       _titleController.clear();
@@ -68,35 +153,117 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   void dispose() {
     _titleController.dispose();
     _imageController.dispose();
-    _ingredientsController.dispose();
+    // _ingredientsController.dispose();
     _directionsController.dispose();
     _notesController.dispose();
     _servingsController.dispose();
     _minutesController.dispose();
     _tagsController.dispose();
+    for (var ingredient in _selectedIngredients) {
+      ingredient.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Create Recipe'),
-        // leading: IconButton(
-        //   icon: const Icon(Icons.close),
-        //   tooltip: 'Close',
-        //   onPressed: () {
-        //     // Custom close logic or standard pop
-        //     Navigator.of(context).pop();
-        //   },
-        // ),
-      ),
+      appBar: AppBar(title: const Text('Create Recipe')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
+        child: _buildBody(),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_loadError != null) {
+      return Center(
+        child: Text(_loadError!, style: const TextStyle(color: Colors.red)),
+      );
+    }
+
+    return Column(
           
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            
+        // SEARCH BAR
+        Autocomplete<String>(
+          optionsBuilder: (TextEditingValue textEditingValue) {
+            final query = textEditingValue.text;
+            if (query.isEmpty || _nutritionData == null) {
+              return const Iterable<String>.empty();
+            }
+            // Case-insensitive "contains" match from NutritionData
+            return _nutritionData!.searchNames(query);
+          },
+          onSelected: (String selection) {
+            _addIngredient(selection);
+          },
+          fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+            return TextField(
+              controller: controller,
+              focusNode: focusNode,
+              decoration: InputDecoration(
+                labelText: 'Search ${_allIngredients.length} ingredients...',
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+        
+        // SELECTED LIST WITH AMOUNT INPUTS
+        
+                if (_selectedIngredients.isNotEmpty) ...[
+                  Wrap(
+                    spacing: 8.0,
+                    children: _selectedIngredients.map((ingredient) {
+                      return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      // Ingredient Name
+                      Expanded(
+                        child: Text(
+                          ingredient.name,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ),
+                      // Amount Text Box
+                      SizedBox(
+                        width: 80,
+                        child: TextField(
+                          controller: ingredient.amountController,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          decoration: const InputDecoration(
+                            labelText: 'Qty',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      // Delete Button
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => _removeIngredient(ingredient),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+                    }).toList(),
+                  ),
+                ],
             // TITLE INPUT FIELD
             TextField(
               controller: _titleController,
@@ -164,22 +331,22 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
             ),
             const SizedBox(height: 10.0),
 
-            // INGREDIENTS INPUT
-            TextField(
-              controller: _ingredientsController,
-              decoration: InputDecoration(
-                hintText: 'Ingredients...',
-                prefixIcon: const Icon(Icons.list),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-              ),
-              onChanged: (value) {
-                // Handle ingredients changes here
-              },
-            ),
-            const SizedBox(height: 10.0),
+            // // INGREDIENTS INPUT
+            // TextField(
+            //   controller: _ingredientsController,
+            //   decoration: InputDecoration(
+            //     hintText: 'Ingredients...',
+            //     prefixIcon: const Icon(Icons.list),
+            //     border: OutlineInputBorder(
+            //       borderRadius: BorderRadius.circular(10.0),
+            //     ),
+            //     contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+            //   ),
+            //   onChanged: (value) {
+            //     // Handle ingredients changes here
+            //   },
+            // ),
+            // const SizedBox(height: 10.0),
 
             // DIRECTIONS INPUT
             TextField(
@@ -236,8 +403,6 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
               child: const Text('Submit'),
             ),
           ],
-        ),
-      ),
-    );
+        );
   }
 }
