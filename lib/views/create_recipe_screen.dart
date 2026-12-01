@@ -82,14 +82,14 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Create Recipe'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          tooltip: 'Close',
-          onPressed: () {
-            // Custom close logic or standard pop
-            Navigator.of(context).pop();
-          },
-        ),
+        // leading: IconButton(
+        //   icon: const Icon(Icons.close),
+        //   tooltip: 'Close',
+        //   onPressed: () {
+        //     // Custom close logic or standard pop
+        //     Navigator.of(context).pop();
+        //   },
+        // ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),

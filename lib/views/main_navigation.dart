@@ -10,6 +10,7 @@ import 'browse_screen.dart';
 import 'analytics_page_screen.dart';
 import 'planner_screen.dart';
 import 'dashboard_screen.dart';
+import 'create_recipe_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -52,6 +53,7 @@ class _MainNavigationScreenState
           HomeScreen(),
           DashboardPage(),
           BrowseScreen(),
+          CreateRecipeScreen(),
           CalendarApp(),
           AnalyticsPageScreen(),
           ProfileScreen(),
@@ -81,6 +83,10 @@ class _MainNavigationScreenState
                     BottomNavigationBarItem(
                       icon: Icon(Icons.search),
                       label: 'Browse',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.add_box),
+                      label: 'Create',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.calendar_today),
