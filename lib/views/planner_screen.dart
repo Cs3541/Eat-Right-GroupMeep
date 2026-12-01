@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import '../models/nutrition_data.dart';
 
 void main() => runApp(const CalendarApp());
@@ -24,6 +29,217 @@ class CalendarEvent {
   bool completed;
 
   CalendarEvent(this.title, {this.time, this.completed = false});
+
+  /// Converts this event (plus the day it belongs to) into a JSON map.
+  Map<String, dynamic> toJson(DateTime date) => {
+    'date':
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}',
+    'title': title,
+    'time': time == null
+        ? null
+        : '${time!.hour.toString().padLeft(2, '0')}:'
+              '${time!.minute.toString().padLeft(2, '0')}',
+    'completed': completed,
+  };
+
+  /// Builds an event from a JSON map. Returns null for malformed entries.
+  static ({DateTime date, CalendarEvent event})? fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final dateStr = json['date'];
+    final title = json['title'];
+    if (dateStr is! String || title is! String) return null;
+
+    final parsed = DateTime.tryParse(dateStr);
+    if (parsed == null) return null;
+    final date = DateTime(parsed.year, parsed.month, parsed.day);
+
+    TimeOfDay? time;
+    final timeStr = json['time'];
+    if (timeStr is String) {
+      final parts = timeStr.split(':');
+      if (parts.length == 2) {
+        final h = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        if (h != null && m != null) time = TimeOfDay(hour: h, minute: m);
+      }
+    }
+
+    return (
+      date: date,
+      event: CalendarEvent(
+        title,
+        time: time,
+        completed: json['completed'] == true,
+      ),
+    );
+  }
+}
+
+/// Reads and writes every calendar event to allEvents.json in the app's
+/// documents folder (from path_provider), which is private to the app and
+/// kept between launches on Android and iOS.
+class EventStorage {
+  static const fileName = 'allEvents.json';
+
+  /// Writes are chained so two quick changes never write at the same time.
+  static Future<void> _pendingWrite = Future.value();
+
+  /// Cached so the documents folder is only looked up once.
+  static Future<File>? _fileFuture;
+
+  static Future<File> _getFile() => _fileFuture ??= () async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File('${dir.path}${Platform.pathSeparator}$fileName');
+  }();
+
+  /// Checks whether allEvents.json exists and creates it (with an empty
+  /// list) if it does not.
+  static Future<File?> _ensureFile() async {
+    if (kIsWeb) return null; // path_provider has no documents folder on web
+    final file = await _getFile();
+    if (!await file.exists()) {
+      await file.create(recursive: true);
+      await file.writeAsString('[]');
+    }
+    return file;
+  }
+
+  /// Loads all events from the file, grouped by date.
+  static Future<Map<DateTime, List<CalendarEvent>>> load() async {
+    final result = <DateTime, List<CalendarEvent>>{};
+    try {
+      final file = await _ensureFile();
+      if (file == null) return result;
+
+      final contents = await file.readAsString();
+      if (contents.trim().isEmpty) return result;
+
+      final decoded = jsonDecode(contents);
+      if (decoded is! List) return result;
+
+      for (final item in decoded) {
+        if (item is! Map<String, dynamic>) continue;
+        final entry = CalendarEvent.fromJson(item);
+        if (entry == null) continue;
+        result.putIfAbsent(entry.date, () => []).add(entry.event);
+      }
+    } catch (e) {
+      debugPrint('Could not load $fileName: $e');
+    }
+    return result;
+  }
+
+  /// Overwrites the file with every event currently on the calendar.
+  static Future<void> save(Map<DateTime, List<CalendarEvent>> events) {
+    // Snapshot now so later in-memory edits don't change what is written.
+    final data = [
+      for (final entry in events.entries)
+        for (final event in entry.value) event.toJson(entry.key),
+    ];
+    final json = const JsonEncoder.withIndent('  ').convert(data);
+
+    _pendingWrite = _pendingWrite.then((_) async {
+      try {
+        final file = await _ensureFile();
+        await file?.writeAsString(json);
+      } catch (e) {
+        debugPrint('Could not save $fileName: $e');
+      }
+    });
+    return _pendingWrite;
+  }
+}
+
+// ---------- Nutrition totals ----------
+
+/// Totals `calories`, `protein_g`, `carbohydrate_g` and `fat_g` for every
+/// event in allEvents.json dated from [startDate] to [endDate] (both
+/// inclusive, compared by date only).
+///
+/// [startDate] defaults to 1/1/2000 and [endDate] to `now`
+/// (DateTime.now() at the time of the call). Each event's
+/// title is looked up by `name` in nutrition.csv; duplicates are counted
+/// once per event. Titles not found in the CSV are skipped and empty cells
+/// count as 0.
+///
+/// Returns one key/value pair per field, e.g. `MapEntry('calories', 1250.0)`.
+Future<List<MapEntry<String, double>>> sumNutritionForEvents({
+  DateTime? startDate,
+  DateTime? endDate,
+  NutritionData? nutritionData,
+}) =>
+    _sumNutrition(
+      startDate: startDate,
+      endDate: endDate,
+      nutritionData: nutritionData,
+      completedOnly: false,
+    );
+
+/// Same as [sumNutritionForEvents], but only counts events whose
+/// `completed` field is true.
+Future<List<MapEntry<String, double>>> sumCompletedNutritionForEvents({
+  DateTime? startDate,
+  DateTime? endDate,
+  NutritionData? nutritionData,
+}) =>
+    _sumNutrition(
+      startDate: startDate,
+      endDate: endDate,
+      nutritionData: nutritionData,
+      completedOnly: true,
+    );
+
+Future<List<MapEntry<String, double>>> _sumNutrition({
+  DateTime? startDate,
+  DateTime? endDate,
+  NutritionData? nutritionData,
+  required bool completedOnly,
+}) async {
+  // Dart only allows constant default values, so the "default to now"
+  // value is captured here and used whenever endDate is not given.
+  final DateTime now = DateTime.now();
+  final start = startDate ?? DateTime(2000, 1, 1);
+  final end = endDate ?? now;
+  final startDay = DateTime(start.year, start.month, start.day);
+  final endDay = DateTime(end.year, end.month, end.day);
+
+  final data = nutritionData ??
+      await (_WeeklyCalendarScreenState._nutritionFuture ??=
+          NutritionData.fromAsset(_WeeklyCalendarScreenState._nutritionAsset));
+
+  // Let any queued save finish so the file reflects the latest edits.
+  await EventStorage._pendingWrite;
+  final events = await EventStorage.load();
+
+  final totals = <String, double>{
+    for (final field in NutritionData.macroFields) field: 0.0,
+  };
+
+  for (final entry in events.entries) {
+    final day = entry.key;
+    if (day.isBefore(startDay) || day.isAfter(endDay)) continue;
+
+    for (final event in entry.value) {
+      if (completedOnly && !event.completed) continue;
+
+      final Map<String, Object?> values;
+      try {
+        values = data.getFieldValues(event.title);
+      } on ArgumentError {
+        debugPrint('No nutrition entry for "${event.title}"; skipped.');
+        continue;
+      }
+
+      for (final field in NutritionData.macroFields) {
+        totals[field] = totals[field]! + ((values[field] as double?) ?? 0.0);
+      }
+    }
+  }
+
+  return totals.entries.toList();
 }
 
 class WeeklyCalendarScreen extends StatefulWidget {
@@ -82,7 +298,24 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
     final today = _dateOnly(DateTime.now());
     _selectedDay = today;
     _weekStart = _startOfWeek(today);
+    _loadEvents();
   }
+
+  // ---------- Persistence ----------
+
+  /// Populates the calendar from allEvents.json when the screen starts.
+  Future<void> _loadEvents() async {
+    final loaded = await EventStorage.load();
+    if (!mounted) return;
+    setState(() {
+      _events
+        ..clear()
+        ..addAll(loaded);
+    });
+  }
+
+  /// Writes the current events to allEvents.json.
+  void _saveEvents() => EventStorage.save(_events);
 
   // ---------- Date helpers ----------
 
@@ -351,6 +584,7 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
           .putIfAbsent(_dateOnly(_selectedDay), () => [])
           .add(CalendarEvent(result.title, time: result.time));
     });
+    _saveEvents();
   }
 
   Future<void> _editEvent(CalendarEvent event) async {
@@ -360,10 +594,12 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
       event.title = result.title;
       event.time = result.time;
     });
+    _saveEvents();
   }
 
   void _toggleComplete(CalendarEvent event) {
     setState(() => event.completed = !event.completed);
+    _saveEvents();
   }
 
   void _deleteEvent(CalendarEvent event) {
@@ -373,7 +609,11 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
     final index = list.indexOf(event);
     if (index == -1) return;
 
-    setState(() => list.removeAt(index));
+    setState(() {
+      list.removeAt(index);
+      if (list.isEmpty) _events.remove(day);
+    });
+    _saveEvents();
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -382,10 +622,13 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
           content: Text('Deleted "${event.title}"'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => setState(() {
-              final l = _events.putIfAbsent(day, () => []);
-              l.insert(index.clamp(0, l.length), event);
-            }),
+            onPressed: () {
+              setState(() {
+                final l = _events.putIfAbsent(day, () => []);
+                l.insert(index.clamp(0, l.length), event);
+              });
+              _saveEvents();
+            },
           ),
         ),
       );
