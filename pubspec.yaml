@@ -44,8 +44,12 @@ dependencies:
   flutter_local_notifications: ^23.0.1
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
+<<<<<<< HEAD
+  url_launcher: ^6.3.3
+=======
   url_launcher: ^6.3.0
   path_provider: ^2.1.5
+>>>>>>> 8755b08ad3e932447523f2aea1ec83ce4fac6ca8
   
 dev_dependencies:
   flutter_test:
@@ -70,6 +74,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/
     - assets/avatars/
     - assets/files/nutrition.csv
   # To add assets to your application, add an assets section, like this:

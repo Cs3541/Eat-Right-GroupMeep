@@ -9,37 +9,58 @@ class DashboardPresenter {
   DashboardPresenter(this.view);
 
   Future<void> loadArticles() async {
-  try {
-    print('DashboardPresenter.loadArticles called');
-    print('Dashboard: Starting Firestore request');
+    try {
+      print('DashboardPresenter.loadArticles called');
+      print('Dashboard: Starting Firestore request');
 
-    view.showLoading();
+      view.showLoading();
 
-    QuerySnapshot snapshot = await FirebaseFirestore.instance
-        .collection('articles')
-        .get()
-        .timeout(const Duration(seconds: 15));
+      QuerySnapshot snapshot = await FirebaseFirestore
+          .instance
+          .collection('Articles')
+          .get()
+          .timeout(
+            const Duration(seconds: 15),
+          );
 
-    print('Dashboard: Retrieved ${snapshot.docs.length} articles');
+      print(
+        'Dashboard: Retrieved ${snapshot.docs.length} articles',
+      );
 
-    List<HealthyArticle> articles = snapshot.docs
-        .map(
-          (doc) => HealthyArticle.fromMap(
-            doc.data() as Map<String, dynamic>,
-          ),
-        )
-        .toList();
+      List<HealthyArticle> articles =
+          snapshot.docs.map((doc) {
+        final data =
+            doc.data() as Map<String, dynamic>;
 
-    articles.shuffle();
+        print('Firestore document:');
+        print(data);
 
-    view.displayArticles(articles.take(5).toList());
-  } catch (e, stackTrace) {
-    print('Dashboard error: $e');
-    print(stackTrace);
+        return HealthyArticle.fromMap(data);
+      }).toList();
 
-    view.showError('Failed to load articles: $e');
-  } finally {
-    view.hideLoading();
+      for (var article in articles) {
+        print(
+          'Loaded article: ${article.title}',
+        );
+        print(
+          'Article URL: ${article.articleUrl}',
+        );
+      }
+
+      articles.shuffle();
+
+      view.displayArticles(
+        articles.take(5).toList(),
+      );
+    } catch (e, stackTrace) {
+      print('Dashboard error: $e');
+      print(stackTrace);
+
+      view.showError(
+        'Failed to load articles: $e',
+      );
+    } finally {
+      view.hideLoading();
+    }
   }
-}
 }
