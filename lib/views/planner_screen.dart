@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/nutrition_data.dart';
+import '../theme/app_theme.dart';
 
 void main() => runApp(const CalendarApp());
 
@@ -16,7 +17,52 @@ class CalendarApp extends StatelessWidget {
     return MaterialApp(
       title: 'Weekly Calendar',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: AppTheme.lightGreen,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppTheme.darkGreen,
+          primary: AppTheme.darkGreen,
+          secondary: AppTheme.mediumGreen,
+          surface: Colors.white,
+          error: AppTheme.mutedRed,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppTheme.lightGreen,
+          foregroundColor: AppTheme.darkBrown,
+          elevation: 0,
+          centerTitle: true,
+        ),
+        floatingActionButtonTheme:
+            const FloatingActionButtonThemeData(
+          backgroundColor: AppTheme.darkGreen,
+          foregroundColor: Colors.white,
+        ),
+        checkboxTheme: CheckboxThemeData(
+          fillColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return AppTheme.darkGreen;
+            }
+            return null;
+          }),
+        ),
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(color: AppTheme.darkBrown),
+          bodyMedium: TextStyle(color: AppTheme.darkBrown),
+          titleLarge: TextStyle(
+            color: AppTheme.darkBrown,
+            fontWeight: FontWeight.bold,
+          ),
+          titleMedium: TextStyle(
+            color: AppTheme.darkBrown,
+            fontWeight: FontWeight.w600,
+          ),
+          titleSmall: TextStyle(
+            color: AppTheme.darkBrown,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
       home: const WeeklyCalendarScreen(),
     );
   }
@@ -454,6 +500,7 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
               '${isEditing ? 'Edit' : 'New'} event · '
               '${_dayLabels[_selectedDay.weekday % 7]} '
               '${_selectedDay.month}/${_selectedDay.day}',
+              style: const TextStyle(color: AppTheme.darkBrown),
             ),
             content: SizedBox(
               width: 320,
@@ -480,7 +527,7 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                             child: Text(
                               'No matches for "$query".',
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.outline,
+                                color: AppTheme.mediumGreen,
                               ),
                             ),
                           )
@@ -495,12 +542,17 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                                   name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppTheme.darkBrown,
+                                  ),
                                 ),
                                 selected: isSelected,
-                                selectedTileColor:
-                                    theme.colorScheme.primaryContainer,
+                                selectedTileColor: AppTheme.lightGreen,
                                 trailing: isSelected
-                                    ? const Icon(Icons.check)
+                                    ? const Icon(
+                                        Icons.check,
+                                        color: AppTheme.darkGreen,
+                                      )
                                     : null,
                                 onTap: () =>
                                     setDialogState(() => selected = name),
@@ -515,7 +567,7 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                         'Showing $_maxResults of ${matches.length}. '
                         'Keep typing to narrow it down.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: AppTheme.mediumGreen,
                         ),
                       ),
                     ),
@@ -526,7 +578,9 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Selected: $selected',
-                          style: theme.textTheme.labelLarge,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: AppTheme.darkBrown,
+                          ),
                         ),
                       ),
                     ),
@@ -535,9 +589,14 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.access_time),
+                        icon: const Icon(
+                          Icons.access_time,
+                          color: AppTheme.darkGreen,
+                        ),
                         label: Text(
-                          time == null ? 'Add time (optional)' : time!.format(ctx),
+                          time == null
+                              ? 'Add time (optional)'
+                              : time!.format(ctx),
                         ),
                         onPressed: () async {
                           final t = await showTimePicker(
@@ -550,7 +609,10 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                       if (time != null)
                         IconButton(
                           tooltip: 'Clear time',
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(
+                            Icons.close,
+                            color: AppTheme.mutedRed,
+                          ),
                           onPressed: () => setDialogState(() => time = null),
                         ),
                     ],
@@ -561,9 +623,16 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: AppTheme.darkGreen),
+                ),
               ),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.darkGreen,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: selected == null
                     ? null
                     : () => Navigator.pop(ctx, (title: selected!, time: time)),
@@ -646,15 +715,30 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(['Calendar', 'Home', 'Settings'][_navIndex]),
+        title: Text(
+          ['Calendar', 'Home', 'Settings'][_navIndex],
+          style: const TextStyle(
+            color: AppTheme.darkBrown,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         actions: _navIndex == 0
             ? [
                 IconButton(
                   tooltip: 'Pick a date',
-                  icon: const Icon(Icons.calendar_month),
+                  icon: const Icon(
+                    Icons.calendar_month,
+                    color: AppTheme.darkGreen,
+                  ),
                   onPressed: _pickDate,
                 ),
-                TextButton(onPressed: _goToToday, child: const Text('Today')),
+                TextButton(
+                  onPressed: _goToToday,
+                  child: const Text(
+                    'Today',
+                    style: TextStyle(color: AppTheme.darkGreen),
+                  ),
+                ),
               ]
             : null,
       ),
@@ -682,6 +766,55 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
       },
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 13,
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.darkGreen,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppTheme.mediumGreen,
+                  width: 2,
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Weekly Planner',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.lightGreen,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppTheme.mutedRed,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.favorite,
+                      color: AppTheme.mutedRed,
+                      size: 19,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
           // Week navigation header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -689,7 +822,10 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
               children: [
                 IconButton(
                   tooltip: 'Previous week',
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(
+                    Icons.chevron_left,
+                    color: AppTheme.darkGreen,
+                  ),
                   onPressed: () => _changeWeek(-1),
                 ),
                 Expanded(
@@ -697,13 +833,17 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                     _weekRangeLabel(),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppTheme.darkBrown,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Next week',
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(
+                    Icons.chevron_right,
+                    color: AppTheme.darkGreen,
+                  ),
                   onPressed: () => _changeWeek(1),
                 ),
               ],
@@ -720,7 +860,10 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
             ),
           ),
 
-          const Divider(height: 24),
+          const Divider(
+            height: 24,
+            color: AppTheme.mediumGreen,
+          ),
 
           // Selected day's events
           Padding(
@@ -730,7 +873,9 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
               child: Text(
                 '${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][_selectedDay.weekday % 7]}, '
                 '${_monthNames[_selectedDay.month - 1]} ${_selectedDay.day}',
-                style: theme.textTheme.titleSmall,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: AppTheme.darkBrown,
+                ),
               ),
             ),
           ),
@@ -741,7 +886,7 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
                     child: Text(
                       'No events. Tap + to add one.',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.outline,
+                        color: AppTheme.mediumGreen,
                       ),
                     ),
                   )
@@ -758,77 +903,100 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
   }
 
   Widget _buildEventTile(ThemeData theme, CalendarEvent e) {
-    final muted = theme.colorScheme.outline;
+    final muted = AppTheme.mediumGreen;
 
     return Dismissible(
       key: ObjectKey(e),
       direction: DismissDirection.endToStart,
       background: Container(
-        color: theme.colorScheme.errorContainer,
+        color: AppTheme.mutedRed.withValues(alpha: 0.15),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(Icons.delete),
+        child: const Icon(
+          Icons.delete,
+          color: AppTheme.mutedRed,
+        ),
       ),
       onDismissed: (_) => _deleteEvent(e),
-      child: ListTile(
-        onTap: () => _editEvent(e),
-        leading: Checkbox(
-          value: e.completed,
-          onChanged: (_) => _toggleComplete(e),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppTheme.mediumGreen,
+            width: 1,
+          ),
         ),
-        title: Text(
-          e.title,
-          style: e.completed
-              ? TextStyle(decoration: TextDecoration.lineThrough, color: muted)
-              : null,
-        ),
-        subtitle: Text(
-          e.time?.format(context) ?? 'All day',
-          style: e.completed ? TextStyle(color: muted) : null,
-        ),
-        trailing: PopupMenuButton<String>(
-          tooltip: 'Event options',
-          onSelected: (action) {
-            switch (action) {
-              case 'edit':
-                _editEvent(e);
-              case 'complete':
-                _toggleComplete(e);
-              case 'delete':
-                _deleteEvent(e);
-            }
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(
-              value: 'edit',
-              child: ListTile(
-                leading: Icon(Icons.edit_outlined),
-                title: Text('Edit'),
-              ),
+        child: ListTile(
+          onTap: () => _editEvent(e),
+          leading: Checkbox(
+            value: e.completed,
+            onChanged: (_) => _toggleComplete(e),
+          ),
+          title: Text(
+            e.title,
+            style: e.completed
+                ? TextStyle(
+                    decoration: TextDecoration.lineThrough,
+                    color: muted,
+                  )
+                : const TextStyle(color: AppTheme.darkBrown),
+          ),
+          subtitle: Text(
+            e.time?.format(context) ?? 'All day',
+            style: TextStyle(
+              color: e.completed ? muted : AppTheme.darkGreen,
             ),
-            PopupMenuItem(
-              value: 'complete',
-              child: ListTile(
-                leading: Icon(
-                  e.completed ? Icons.undo : Icons.check_circle_outline,
-                ),
-                title: Text(e.completed ? 'Mark incomplete' : 'Mark complete'),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'delete',
-              child: ListTile(
-                leading: Icon(
-                  Icons.delete_outline,
-                  color: theme.colorScheme.error,
-                ),
-                title: Text(
-                  'Delete',
-                  style: TextStyle(color: theme.colorScheme.error),
+          ),
+          trailing: PopupMenuButton<String>(
+            tooltip: 'Event options',
+            onSelected: (action) {
+              switch (action) {
+                case 'edit':
+                  _editEvent(e);
+                case 'complete':
+                  _toggleComplete(e);
+                case 'delete':
+                  _deleteEvent(e);
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: ListTile(
+                  leading: Icon(
+                    Icons.edit_outlined,
+                    color: AppTheme.darkGreen,
+                  ),
+                  title: Text('Edit'),
                 ),
               ),
-            ),
-          ],
+              PopupMenuItem(
+                value: 'complete',
+                child: ListTile(
+                  leading: Icon(
+                    e.completed ? Icons.undo : Icons.check_circle_outline,
+                    color: AppTheme.darkGreen,
+                  ),
+                  title: Text(e.completed ? 'Mark incomplete' : 'Mark complete'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: const ListTile(
+                  leading: Icon(
+                    Icons.delete_outline,
+                    color: AppTheme.mutedRed,
+                  ),
+                  title: Text(
+                    'Delete',
+                    style: TextStyle(color: AppTheme.mutedRed),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -836,18 +1004,17 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
 
   Widget _buildDayCell(DateTime day) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final isSelected = _isSameDay(day, _selectedDay);
     final isToday = _isSameDay(day, DateTime.now());
     final dayEvents = _events[_dateOnly(day)] ?? const <CalendarEvent>[];
     final hasEvents = dayEvents.isNotEmpty;
     final allDone = hasEvents && dayEvents.every((e) => e.completed);
 
-    final bg = isSelected ? scheme.primary : Colors.transparent;
+    final bg = isSelected ? AppTheme.darkGreen : Colors.transparent;
     final fg = isSelected
-        ? scheme.onPrimary
-        : (isToday ? scheme.primary : scheme.onSurface);
-    final dotColor = isSelected ? scheme.onPrimary : scheme.primary;
+        ? Colors.white
+        : (isToday ? AppTheme.mutedRed : AppTheme.darkBrown);
+    final dotColor = isSelected ? Colors.white : AppTheme.darkGreen;
 
     return GestureDetector(
       onTap: () => setState(() => _selectedDay = day),
@@ -859,7 +1026,7 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
           color: bg,
           borderRadius: BorderRadius.circular(12),
           border: isToday && !isSelected
-              ? Border.all(color: scheme.primary, width: 1.5)
+              ? Border.all(color: AppTheme.mutedRed, width: 1.5)
               : null,
         ),
         child: Column(
@@ -899,9 +1066,14 @@ class _WeeklyCalendarScreenState extends State<WeeklyCalendarScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 64, color: theme.colorScheme.outline),
+          Icon(icon, size: 64, color: AppTheme.mediumGreen),
           const SizedBox(height: 12),
-          Text('$label screen', style: theme.textTheme.titleMedium),
+          Text(
+            '$label screen',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: AppTheme.darkBrown,
+            ),
+          ),
         ],
       ),
     );
