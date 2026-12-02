@@ -1,120 +1,189 @@
-// import 'package:flutter/material.dart';
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import '../models/temp_recipe_model.dart';
+import '../models/nutrition_data.dart';
+import 'package:flutter/material.dart';
 
+class SelectedItem {
+  final String name;
+  final TextEditingController amountController;
 
-// // Import your ItemModel file here
+  SelectedItem({required this.name, String initialAmount = '1'})
+      : amountController = TextEditingController(text: initialAmount);
 
-// class ItemsListScreen extends StatelessWidget {
-//   const ItemsListScreen({super.key});
+  // Clean up the controller when the item is removed
+  void dispose() {
+    amountController.dispose();
+  }
+}
 
-  
+class IngredientSearchScreen extends StatefulWidget {
+  const IngredientSearchScreen({super.key});
 
-//   @override
-//   Widget build(BuildContext context) {
-//     final itemsRef = FirebaseFirestore.instance
-//         .collection('recipes')
-//         .withConverter<TempRecipeModel>(
-//           fromFirestore: TempRecipeModel.fromFirestore,
-//           toFirestore: (item, _) => item.toFirestore(),
-//         );
+  @override
+  State<IngredientSearchScreen> createState() => _IngredientSearchScreenState();
+}
 
-//     return Scaffold(
-//       appBar: AppBar(title: const Text('My Items')),
-//       body: StreamBuilder<QuerySnapshot<TempRecipeModel>>(
-//         stream: itemsRef.snapshots(),
-//         builder: (context, snapshot) {
-//           // 1. Handle Errors
-//           if (snapshot.hasError) {
-//             return Center(child: Text('Error: ${snapshot.error}'));
-//           }
+class _IngredientSearchScreenState extends State<IngredientSearchScreen> {
+  static const String _csvAsset = 'assets/files/nutrition.csv';
 
-//           // 2. Handle Loading State
-//           if (snapshot.connectionState == ConnectionState.waiting) {
-//             return const Center(child: CircularProgressIndicator());
-//           }
+  // Loaded nutrition data (null until the CSV asset has been read)
+  NutritionData? _nutritionData;
 
-//           // 3. Extract the List of Models
-//           final docs = snapshot.data?.docs ?? [];
-//           final items = docs.map((doc) => doc.data()).toList();
+  // 1. Master list of searchable items, populated from NutritionData.searchNames
+  List<String> _allItems = [];
 
-//           // 4. Handle Empty State
-//           if (items.isEmpty) {
-//             return const Center(child: Text('No items found.'));
-//           }
+  bool _isLoading = true;
+  String? _loadError;
 
-//           // 5. Display the List
-//           return ListView.builder(
-//             itemCount: items.length,
-//             itemBuilder: (context, index) {
-//               final item = items[index];
-//               return ListTile(
-//                 title: Text(item.title),
-//                 subtitle: Text(item.directions),
-//                 onTap: () {
-//                   // Handle item tap
-//                 },
-//               );
-//             },
-//           );
-//         },
-//       ),
-//     );
-//   }
-// }
+  // 2. List holding selected items + their amounts
+  final List<SelectedItem> _selectedItems = [];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadItems();
+  }
 
-// // Custom Function 2: mergeIngredients
-// // Merges ingredients from multiple recipes for shopping list
-// List<Map<String, dynamic>> mergeIngredients(List<dynamic> allIngredients) {
-//   final Map<String, Map<String, dynamic>> merged = {};
+  /// Assets must be loaded asynchronously, so the CSV is read with
+  /// NutritionData.fromAsset and the names are filled in once it arrives.
+  Future<void> _loadItems() async {
+    try {
+      final data = await NutritionData.fromAsset(_csvAsset);
+      if (!mounted) return;
+      setState(() {
+        _nutritionData = data;
+        // An empty query returns every name in file order.
+        _allItems = data.searchNames('');
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not load nutrition data: $e';
+        _isLoading = false;
+      });
+    }
+  }
 
-//   for (final item in allIngredients) {
-//     final name = (item['name'] as String).toLowerCase().trim();
-//     final amount = (item['amount'] as num).toDouble();
-//     final key = name;
+  void _addItem(String itemName) {
+    // Optional: Prevent duplicates
+    if (_selectedItems.any((item) => item.name == itemName)) return;
 
-//     if (merged.containsKey(key)) {
-//       merged[key]!['amount'] =
-//         (merged[key]!['amount'] as double) + amount;
-//     } else {
-//       merged[key] = {
-//         'name': name,
-//         'amount': amount,
-//       };
-//     }
-//   }
+    setState(() {
+      _selectedItems.add(SelectedItem(name: itemName));
+    });
+  }
 
-//   return merged.values.toList()
-//     ..sort((a, b) =>
-//       (a['name'] as String).compareTo(b['name'] as String));
-// }
+  void _removeItem(int index) {
+    setState(() {
+      _selectedItems[index].dispose();
+      _selectedItems.removeAt(index);
+    });
+  }
 
-// // Custom Function 3: formatIngredient
-// // Formats ingredient for display: "2 cups flour"
-// String formatIngredient(
-//   double amount,
-//   String name,
-// ) {
-//   // Remove trailing .0 for whole numbers
-//   final amountStr = amount == amount.roundToDouble()
-//     ? amount.toInt().toString()
-//     : amount.toStringAsFixed(1);
-//   return '$amountStr $name';
-// }
+  @override
+  void dispose() {
+    for (var item in _selectedItems) {
+      item.dispose();
+    }
+    super.dispose();
+  }
 
-// // Firestore Schema
-// // Collection: recipes
-// //   userId: String
-// //   title: String
-// //   description: String
-// //   imageUrl: String
-// //   prepTime: int (minutes)
-// //   cookTime: int (minutes)
-// //   servings: int
-// //   difficulty: String (Easy | Medium | Hard)
-// //   category: String (Breakfast | Lunch | Dinner | Dessert | Snack)
-//   // ingredients: List<Map>
-//   //   [{ name: 'flour', amount: 2.0}]
-// //   rating: double
-// //   isPublic: bool
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Select Items & Amounts')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: _buildBody(),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_loadError != null) {
+      return Center(
+        child: Text(_loadError!, style: const TextStyle(color: Colors.red)),
+      );
+    }
+
+    return Column(
+      children: [
+        // SEARCH BAR
+        Autocomplete<String>(
+          optionsBuilder: (TextEditingValue textEditingValue) {
+            final query = textEditingValue.text;
+            if (query.isEmpty || _nutritionData == null) {
+              return const Iterable<String>.empty();
+            }
+            // Case-insensitive "contains" match from NutritionData
+            return _nutritionData!.searchNames(query);
+          },
+          onSelected: (String selection) {
+            _addItem(selection);
+          },
+          fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+            return TextField(
+              controller: controller,
+              focusNode: focusNode,
+              decoration: InputDecoration(
+                labelText: 'Search ${_allItems.length} items...',
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // SELECTED LIST WITH AMOUNT INPUTS
+        Expanded(
+          child: ListView.builder(
+            itemCount: _selectedItems.length,
+            itemBuilder: (context, index) {
+              final item = _selectedItems[index];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      // Item Name
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ),
+                      // Amount Text Box
+                      SizedBox(
+                        width: 80,
+                        child: TextField(
+                          controller: item.amountController,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          decoration: const InputDecoration(
+                            labelText: 'Qty',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      // Delete Button
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => _removeItem(index),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

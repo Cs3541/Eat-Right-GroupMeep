@@ -1,81 +1,119 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-class FirestoreSearchPage extends StatefulWidget {
-  const FirestoreSearchPage({super.key});
+class SearchableListScreen extends StatefulWidget {
+  const SearchableListScreen({super.key});
 
   @override
-  State<FirestoreSearchPage> createState() => _FirestoreSearchPageState();
+  State<SearchableListScreen> createState() => _SearchableListScreenState();
 }
 
-class _FirestoreSearchPageState extends State<FirestoreSearchPage> {
-  List<Map<String, dynamic>> _allItems = [];
-  List<Map<String, dynamic>> _filteredItems = [];
-  bool _isLoading = true;
+class _SearchableListScreenState extends State<SearchableListScreen> {
+  // 1. Original master list
+  final List<String> _allItems = [
+    'Apple',
+    'Banana',
+    'Blueberry',
+    'Cherry',
+    'Grape',
+    'Mango',
+    'Orange',
+    'Pineapple',
+    'Strawberry',
+  ];
+
+  // 2. List that holds filtered search results
+  List<String> _filteredItems = [];
+
+  // 3. New list for selected items
+  final List<String> _selectedItems = [];
 
   @override
   void initState() {
     super.initState();
-    _fetchItems();
+    // Initialize filtered list with all items at startup
+    _filteredItems = List.from(_allItems);
   }
 
-  // 1. Fetch data once from Firestore
-  Future<void> _fetchItems() async {
-    final snapshot = await FirebaseFirestore.instance.collection('recipes').get();
-    final items = snapshot.docs.map((doc) => doc.data()).toList();
-
+  // Filter logic triggered on every keystroke
+  void _filterList(String query) {
     setState(() {
-      _allItems = items;
-      _filteredItems = items;
-      _isLoading = false;
+      if (query.isEmpty) {
+        _filteredItems = List.from(_allItems);
+      } else {
+        _filteredItems = _allItems
+            .where((item) => item.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+      }
     });
   }
 
-  // 2. Filter locally in Dart (case-insensitive)
-  void _runFilter(String enteredKeyword) {
-    List<Map<String, dynamic>> results = [];
-    if (enteredKeyword.isEmpty) {
-      results = _allItems;
-    } else {
-      results = _allItems
-          .where((item) => item['title']
-              .toString()
-              .toLowerCase()
-              .contains(enteredKeyword.toLowerCase()))
-          .toList();
-    }
-
+  // Add or remove item from the new list
+  void _toggleSelection(String item) {
     setState(() {
-      _filteredItems = results;
+      if (_selectedItems.contains(item)) {
+        _selectedItems.remove(item);
+      } else {
+        _selectedItems.add(item);
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Firestore Search')),
+      appBar: AppBar(title: const Text('Search & Select')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Search Bar
             TextField(
-              onChanged: (value) => _runFilter(value),
+              onChanged: _filterList,
               decoration: const InputDecoration(
-                labelText: 'Search',
-                suffixIcon: Icon(Icons.search),
+                labelText: 'Search items',
+                prefixIcon: Icon(Icons.search),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
+
+            // Display the New List (Selected Items)
+            if (_selectedItems.isNotEmpty) ...[
+              const Text(
+                'Selected List:',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Wrap(
+                spacing: 8.0,
+                children: _selectedItems.map((item) {
+                  return Chip(
+                    label: Text(item),
+                    onDeleted: () => _toggleSelection(item),
+                  );
+                }).toList(),
+              ),
+              const Divider(height: 24),
+            ],
+
+            // Filtered Search Results List
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
-                      itemCount: _filteredItems.length,
-                      itemBuilder: (context, index) => ListTile(
-                        title: Text(_filteredItems[index]['title'] ?? ''),
-                      ),
+              child: ListView.builder(
+                itemCount: _filteredItems.length,
+                itemBuilder: (context, index) {
+                  final item = _filteredItems[index];
+                  final isSelected = _selectedItems.contains(item);
+
+                  return ListTile(
+                    title: Text(item),
+                    trailing: Icon(
+                      isSelected ? Icons.check_circle : Icons.add_circle_outline,
+                      color: isSelected ? Colors.green : null,
                     ),
+                    onTap: () => _toggleSelection(item),
+                  );
+                },
+              ),
             ),
           ],
         ),

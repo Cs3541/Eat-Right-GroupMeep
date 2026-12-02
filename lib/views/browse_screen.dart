@@ -15,9 +15,6 @@ class BrowseScreen extends StatefulWidget {
 
 class _BrowseScreenState extends State<BrowseScreen> {
 
-
-  
-
 //tag stuff
 // 1. Source list of available tags
   final List<String> _allTags = [
@@ -40,7 +37,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
   final List<String> _selectedTags = [];
 
   // 3. Controllers to manage text and focus state
-  final TextEditingController _tagSearchController = TextEditingController();
+  final TextEditingController _tagSearchController =TextEditingController();
   final FocusNode _tagSearchFocusNode = FocusNode();
   bool _isTagSearchFocused = false;
 
@@ -130,21 +127,24 @@ class _BrowseScreenState extends State<BrowseScreen> {
           .toList();
     }
 
-    // if (_selectedTags.isEmpty) {
-    //   taggedResults = results;
-    // } else {
-    //   taggedResults = results
-    //       .where((recipe) => _selectedTags.every((tag) => recipe.tags.contains(tag)))
-    //       .toList();
-    // }
+    if (_selectedTags.isEmpty) {
+      taggedResults = results;
+    } else {
+      taggedResults = results
+          .where((recipe) => _selectedTags.every((tag) => recipe.tags.contains(tag)))
+          .toList();
+    }
 
     setState(() {
       if (_selectedSort == 'Servings') {
-        _filteredRecipes = results;
+        _filteredRecipes = taggedResults;
 
-        _filteredRecipes.sort((a, b) => a.servings.compareTo(b.servings));
+        _filteredRecipes.sort((a, b) => b.servings.compareTo(a.servings));
       } else {
-        _filteredRecipes = results;
+        _filteredRecipes = taggedResults;
+
+        _filteredRecipes.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
       }
     });
   }
@@ -405,15 +405,15 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 //         ),
                 // ),
               
-              // const SizedBox(height: 10.0),
+              const SizedBox(height: 10.0),
               
-              // // Button to navigate to the testing
+              // // Button to navigate to the Recipe Page
               // ElevatedButton(
               //   onPressed: () {
               //     // Navigate to the second page
               //     Navigator.push(
               //       context,
-              //       MaterialPageRoute(builder: (context) => ItemsListScreen()),
+              //       MaterialPageRoute(builder: (context) => IngredientSearchScreen()),
               //     );
               //   },
               //   child: const Text('Go to Search Page'),

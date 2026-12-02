@@ -90,7 +90,7 @@ class _RecipeScreenState extends State<RecipePage> {
                   
                 //CREATED BY
                   Expanded(
-                    child: Text('Posted by: ${widget.recipe.creatorEmail}'),
+                    child: Text('Posted by: ${widget.recipe.createdBy}'),
                   ),
 
                 const SizedBox(width: 12.0), // Spacing between text
