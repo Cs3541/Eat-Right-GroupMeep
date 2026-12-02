@@ -1,338 +1,92 @@
 import 'package:flutter/material.dart';
-import '../models/testOldRecipe_model.dart';
-import 'recipe_page.dart';
-import 'create_recipe_screen.dart';
-import '../presenters/testOldRecipe_presenter.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-//Branching successful?
+class ItemModel {
+  final String id;
+  final String title;
+  final String description;
 
-class TestBrowseScreen extends StatefulWidget {
-  const TestBrowseScreen({super.key});
+  ItemModel({
+    required this.id,
+    required this.title,
+    required this.description,
+  });
 
-  @override
-  State<TestBrowseScreen> createState() => _TestBrowseScreenState();
+  // Converts a Firestore DocumentSnapshot into an ItemModel
+  factory ItemModel.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> snapshot,
+    SnapshotOptions? options,
+  ) {
+    final data = snapshot.data();
+    return ItemModel(
+      id: snapshot.id,
+      title: data?['title'] ?? 'No Title',
+      description: data?['description'] ?? '',
+    );
+  }
+
+  // Converts an ItemModel back to a Map for writing to Firestore
+  Map<String, dynamic> toFirestore() {
+    return {
+      'title': title,
+      'description': description,
+    };
+  }
 }
 
-class _TestBrowseScreenState extends State<TestBrowseScreen> {
-  final OldRecipePresenter presenter = OldRecipePresenter();
-  bool _isLoading = true;
+// Import your ItemModel file here
 
-  
-  List<OldRecipeModel> get recipes => presenter.oldRecipes;
-  
-  List<OldRecipeModel> _filteredRecipes = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadRecipes();
-    _filteredRecipes = recipes;
-  }
-
-
-  // 3. Filter logic triggered on text change
-  void _runFilter(String enteredKeyword) {
-    List<OldRecipeModel> results = [];
-    if (enteredKeyword.isEmpty) {
-      results = recipes;
-    } else {
-      results = recipes
-          .where((recipe) =>
-              recipe.title.toLowerCase().contains(enteredKeyword.toLowerCase()))
-          .toList();
-    }
-
-    setState(() {
-      _filteredRecipes = results;
-    });
-  }
-
-  
-  Future<void> _loadRecipes() async {
-    await presenter.loadRecipes();
-    setState(() => _isLoading = false);
-  }
-  
-  final TextEditingController _searchController = TextEditingController();
-  
-  // State for SearchBy dropdown
-  String? _selectedSearch;
-  final List<String> _searchOptions = ['Title', 'Creator'];
-
-  // State for SortBy dropdown
-  String? _selectedSort;
-  final List<String> _sortOptions = ['Rating', 'Alphabetical(title)', 'Date Posted'];
-
-  // State for FilterMealType dropdown
-  String? _filterMealType;
-  final List<String> _filterMealTypeOptions = ['Breakfast', 'Lunch', 'Dinner'];
-
-  // State for FilterIngredients dropdown
-  String? _filterIngredients;
-  final List<String> _filterIngredientsOptions = ['Ingredient1', 'Ingredient2', 'Ingredient3'];
-
-  // State for FilterEthnicity dropdown
-  String? _filterEthnicity;
-  final List<String> _filterEthnicityOptions = ['Italian', 'Mexican', 'Indian'];
-
-  // State for FilterOther dropdown
-  String? _filterOther;
-  final List<String> _filterOtherOptions = ['Baked Goods', 'Pasta', 'Salads'];
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+class ItemsListScreen extends StatelessWidget {
+  const ItemsListScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    
+    final itemsRef = FirebaseFirestore.instance
+        .collection('recipes')
+        .withConverter<ItemModel>(
+          fromFirestore: ItemModel.fromFirestore,
+          toFirestore: (item, _) => item.toFirestore(),
+        );
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search & Filter'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(10.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Search Bar at the top
-            TextField(
-              onChanged: (value) => _runFilter(value),
-              decoration: InputDecoration(
-                labelText: 'Search',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-              ),
-            ),
-            const SizedBox(height: 10.0),
+      appBar: AppBar(title: const Text('My Items')),
+      body: StreamBuilder<QuerySnapshot<ItemModel>>(
+        stream: itemsRef.snapshots(),
+        builder: (context, snapshot) {
+          // 1. Handle Errors
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
 
-            // 2. Two Dropdown Menus Next to Each Other
-            Row(
-              children: [
-                // First Dropdown
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _selectedSearch,
-                    decoration: InputDecoration(
-                      labelText: 'Search By',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _searchOptions.map((String search) {
-                      return DropdownMenuItem<String>(
-                        value: search,
-                        child: Text(search),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedSearch = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12.0), // box for spacing
+          // 2. Handle Loading State
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-                // Second Dropdown
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _selectedSort,
-                    decoration: InputDecoration(
-                      labelText: 'Sort By',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _sortOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedSort = newValue;
-                      });
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10.0),
+          // 3. Extract the List of Models
+          final docs = snapshot.data?.docs ?? [];
+          final items = docs.map((doc) => doc.data()).toList();
 
-            const Text(
-              "Filter:"
-            ),
-            // 3. Filter section
-            Row(
-              children: [
-                // Filter by Meal Type
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterMealType,
-                    decoration: InputDecoration(
-                      labelText: 'Meal Type',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterMealTypeOptions.map((String search) {
-                      return DropdownMenuItem<String>(
-                        value: search,
-                        child: Text(search),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterMealType = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
+          // 4. Handle Empty State
+          if (items.isEmpty) {
+            return const Center(child: Text('No items found.'));
+          }
 
-                // Filter by Ingredients
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterIngredients,
-                    decoration: InputDecoration(
-                      labelText: 'Ingredients',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterIngredientsOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterIngredients = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-              
-                // Filter by Ethnicity
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterEthnicity,
-                    decoration: InputDecoration(
-                      labelText: 'Ethnicity',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterEthnicityOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterEthnicity = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-                // Filter by Other
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterOther,
-                    decoration: InputDecoration(
-                      labelText: 'Other',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterOtherOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterOther = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-
-              ],
-            ),
-            const SizedBox(height: 10.0),
-            
-            
-            // Button to navigate to the CreateRecipe Page
-            ElevatedButton(
-              onPressed: () {
-                // Navigate to the second page
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => CreateRecipeScreen()),
-                );
-              },
-              child: const Text('Go to Create Recipe Page'),
-            ),
-            
-            // Display area showing current selections
-            Container(
-              height: 100, // Required so Flutter knows when to scroll
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(8),
-              ),
-
-              child: _filteredRecipes.isNotEmpty? ListView.builder(
-                padding: const EdgeInsets.all(10.0),
-                itemCount: _filteredRecipes.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10.0),
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // Navigate to the recipe page
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => CreateRecipeScreen()
-                          ),
-                        );
-                      },
-                      child: Text(_filteredRecipes[index].title),
-                    ),
-                  );
+          // 5. Display the List
+          return ListView.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return ListTile(
+                title: Text(item.title),
+                subtitle: Text(item.description),
+                onTap: () {
+                  // Handle item tap
                 },
-              ): const Text('No results found'),
-            ), // End of Container for displaying filtered recipes
-          ],
-        ),
+              );
+            },
+          );
+        },
       ),
     );
   }

@@ -15,6 +15,9 @@ class BrowseScreen extends StatefulWidget {
 
 class _BrowseScreenState extends State<BrowseScreen> {
 
+
+  
+
 //tag stuff
 // 1. Source list of available tags
   final List<String> _allTags = [
@@ -37,7 +40,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
   final List<String> _selectedTags = [];
 
   // 3. Controllers to manage text and focus state
-  final TextEditingController _tagSearchController =TextEditingController();
+  final TextEditingController _tagSearchController = TextEditingController();
   final FocusNode _tagSearchFocusNode = FocusNode();
   bool _isTagSearchFocused = false;
 
@@ -410,7 +413,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   // Navigate to the second page
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => TestBrowseScreen()),
+                    MaterialPageRoute(builder: (context) => ItemsListScreen()),
                   );
                 },
                 child: const Text('Go to Search Page'),
