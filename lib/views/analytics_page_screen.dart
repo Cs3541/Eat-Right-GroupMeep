@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import '../home_screen.dart';
 import 'nutrition_log_screen.dart';
 import 'energy_log_screen.dart';
+import 'planner_screen.dart'
+    show sumNutritionForEvents, sumCompletedNutritionForEvents;
+
+
 
 class AnalyticsPageScreen extends StatefulWidget {
   const AnalyticsPageScreen({super.key});
@@ -17,6 +21,39 @@ class _AnalyticsPageScreenState extends State<AnalyticsPageScreen> {
     const NutritionLogScreen(),
   ];
 
+  List<MapEntry<String, double>> _planned = [];
+  List<MapEntry<String, double>> _eaten = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTotals();
+  }
+
+  Future<void> _loadTotals() async {
+    final planned = await sumNutritionForEvents(
+      startDate: DateTime(2026, 11, 1)
+    );
+
+    final eaten = await sumCompletedNutritionForEvents(
+      startDate: DateTime(2026, 11, 1)
+    );
+
+     for (final e in planned) {
+      debugPrint('planned ${e.key}: ${e.value.toStringAsFixed(2)}');
+    }
+    for (final e in eaten) {
+      debugPrint('eaten   ${e.key}: ${e.value.toStringAsFixed(2)}');
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _planned = planned;
+      _eaten = eaten;
+    });
+
+  }
+
   void _onItemTapped(int index)  {
     setState(() {
       _selectedIndex = index;
@@ -26,7 +63,24 @@ class _AnalyticsPageScreenState extends State<AnalyticsPageScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens [_selectedIndex],
+      appBar: AppBar(title: const Text('Analytics')),
+      body: ListView(
+        children: [
+          const ListTile(title: Text('Planned (all events)')),
+          for (final e in _planned) ListTile(
+            dense: true,
+            title: Text(e.key),
+            trailing: Text(e.value.toStringAsFixed(1)),
+          ),
+          const Divider(),
+          const ListTile(title: Text('Eaten (completed only)')),
+          for (final e in _eaten) ListTile(
+            dense: true,
+            title: Text(e.key),
+            trailing: Text(e.value.toStringAsFixed(1)),
+          )
+        ]
+      ),
       bottomNavigationBar: BottomNavigationBar(
         selectedItemColor: Colors.purple,
         unselectedItemColor: Colors.grey,
