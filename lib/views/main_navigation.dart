@@ -43,7 +43,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         final List<Widget> loggedInScreens = [
           HomeScreen(),
           DashboardPage(),
-          //BrowseScreen(),
+          // BrowseScreen(),
           CalendarApp(),
           AnalyticsPageScreen(),
           ProfileScreen(),
@@ -68,10 +68,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       icon: Icon(Icons.dashboard),
                       label: 'Dashboard',
                     ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.search),
-                      label: 'Browse',
-                    ),
+                    // BottomNavigationBarItem(
+                    //   icon: Icon(Icons.search),
+                    //   label: 'Browse',
+                    // ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.calendar_today),
                       label: 'Planner',

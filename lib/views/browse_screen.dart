@@ -3,12 +3,9 @@
 
 
 
-// class BrowseScreen extends StatefulWidget {
-//   const BrowseScreen({super.key});
-
-//   @override
-//   State<BrowseScreen> createState() => _BrowseScreenState();
-// }
+class BrowseScreen {
+  
+}
 
 // class _BrowseScreenState extends State<BrowseScreen> {
 //   final TextEditingController _searchController = TextEditingController();
