@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/nutrition_data.dart';
+import '../models/ingredient_amount_model.dart';
+import '../presenters/recipe_presenter.dart';
 
 import '../presenters/auth_presenter.dart';
 
@@ -28,6 +30,8 @@ class CreateRecipeScreen extends StatefulWidget {
 }
 
 class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
+  
+  final RecipePresenter presenter = RecipePresenter();
 
   static const String _csvAsset = 'assets/files/nutrition.csv';
 
@@ -100,10 +104,13 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   //Function to send data to Firestore
   Future<void> _saveData() async {
 
-    final ingredientAmounts = _selectedIngredients.map((ingredient) => {
-      'Name': ingredient.name,
-      'Amount': double.tryParse(ingredient.amountController.text.trim()) ?? 0.0,
-    }).toList();
+  List<IngredientAmountModel> convertedList = _selectedIngredients.map((selectedIngredient) {
+    return IngredientAmountModel(
+      name: selectedIngredient.name,
+      amount: double.tryParse(selectedIngredient.amountController.text.trim()) ?? 0.0,
+    );
+  }).toList();
+    
     final title = _titleController.text.trim();
     final creatorID = FirebaseAuth.instance.currentUser;
     final creatorEmail = _presenter.getCurrentUserEmail() ?? 'Unknown user';
@@ -115,26 +122,11 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     final servings = double.tryParse(_servingsController.text.trim()) ?? 0.0;
     final minutes = double.tryParse(_minutesController.text.trim()) ?? 0.0;
 
-    if (title.isEmpty || image.isEmpty || ingredientAmounts.isEmpty || directions.isEmpty || notes.isEmpty || tags.isEmpty || servings <= 0 || minutes <= 0) return; // Prevent saving blank entries
+    if (title.isEmpty || creatorID == null || image.isEmpty || convertedList.isEmpty || directions.isEmpty || notes.isEmpty || tags.isEmpty || servings <= 0 || minutes <= 0) return; // Prevent saving blank entries
 
     try {
-      await FirebaseFirestore.instance.collection('recipes').add({
-        'title': title,
-        'createdBy': creatorID?.uid,
-        'creatorEmail': creatorEmail,
-        'image': image,
-        'ingredients': _selectedIngredients.map((ingredient) => {
-          'Name': ingredient.name,
-          'Amount': double.tryParse(ingredient.amountController.text.trim()) ?? 0.0,
-        }).toList(),
-        'directions': directions,
-        'notes': notes,
-        'tags': tags,
-        'servings': servings,
-        'minutes': minutes,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
+      presenter.addRecipe(title, creatorID.uid, creatorEmail, image, tags, servings, minutes, convertedList, directions, notes);
+      
       _titleController.clear();
       _imageController.clear();
       _ingredientsController.clear();

@@ -118,7 +118,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     if (_selectedSearch == 'Creator') {
       results = recipes
           .where((recipe) =>
-              recipe.createdBy.toLowerCase().contains(enteredKeyword.toLowerCase()))
+              recipe.creatorEmail.toLowerCase().contains(enteredKeyword.toLowerCase()))
           .toList();
     } else {
       results = recipes
