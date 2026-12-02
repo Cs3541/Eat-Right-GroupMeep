@@ -30,16 +30,17 @@ class _AnalyticsPageScreenState extends State<AnalyticsPageScreen> {
   }
 
   Future<void> _loadTotals() async {
+    // 1) All events this month (endDate defaults to now)
     final planned = await sumNutritionForEvents(
       startDate: DateTime(2026, 11, 1),
     );
 
-
+    // 2) Only completed events, same range
     final eaten = await sumCompletedNutritionForEvents(
-      startDate: DateTime(2026, 11, 1)
+      startDate: DateTime(2026, 11, 1),
     );
 
-     for (final e in planned) {
+    for (final e in planned) {
       debugPrint('planned ${e.key}: ${e.value.toStringAsFixed(2)}');
     }
     for (final e in eaten) {
@@ -51,8 +52,8 @@ class _AnalyticsPageScreenState extends State<AnalyticsPageScreen> {
       _planned = planned;
       _eaten = eaten;
     });
-
   }
+
 
   void _onItemTapped(int index)  {
     setState(() {
