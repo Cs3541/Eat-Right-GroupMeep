@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:groupmeepeatright/models/recipe_model.dart';
 import 'recipe_page.dart';
 import '../presenters/recipe_presenter.dart';
-import 'search_test.dart';
-
-//Branching successful?
 
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
@@ -15,7 +12,8 @@ class BrowseScreen extends StatefulWidget {
 
 class _BrowseScreenState extends State<BrowseScreen> {
 
-//tag stuff
+//TAG STUFF {
+
 // 1. Source list of available tags
   final List<String> _allTags = [
     'Breakfast',
@@ -75,6 +73,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
   }
 
 
+// } TAG STUFF
 
 
   final RecipePresenter presenter = RecipePresenter();
@@ -155,7 +154,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
     setState(() => _isLoading = false);
   }
   
-  // final TextEditingController _searchController = TextEditingController();
   
   // State for SearchBy dropdown
   String? _selectedSearch;
@@ -163,29 +161,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   // State for SortBy dropdown
   String? _selectedSort;
-  final List<String> _sortOptions = ['Alphabetical(title)', 'Servings', 'Date Posted'];
-
-  // State for FilterMealType dropdown
-  String? _filterMealType;
-  final List<String> _filterMealTypeOptions = ['Breakfast', 'Lunch', 'Dinner'];
-
-  // State for FilterIngredients dropdown
-  String? _filterIngredients;
-  final List<String> _filterIngredientsOptions = ['Ingredient1', 'Ingredient2', 'Ingredient3'];
-
-  // State for FilterEthnicity dropdown
-  String? _filterEthnicity;
-  final List<String> _filterEthnicityOptions = ['Italian', 'Mexican', 'Indian'];
-
-  // State for FilterOther dropdown
-  String? _filterOther;
-  final List<String> _filterOtherOptions = ['Baked Goods', 'Pasta', 'Salads'];
-
-  // @override
-  // void dispose() {
-  //   _searchController.dispose();
-  //   super.dispose();
-  // }
+  final List<String> _sortOptions = ['Alphabetical(title)', 'Servings'];
 
   @override
   Widget build(BuildContext context) {
@@ -219,12 +195,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 ),
               ),
               const SizedBox(height: 10.0),
-
-              // Text(
-              //   NutritionData.fromString('assets/files/nutrition.csv').getNames().isEmpty
-              //       ? 'No items available.'
-              //       : NutritionData.fromString('assets/files/nutrition.csv').getNames().join(', ')
-              // ),
 
               // 2. Two Dropdown Menus Next to Each Other
               Row(
@@ -379,62 +349,11 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   thickness: 1,
                   height: 24, // Total vertical space the divider occupies
                 ),
-                // // Second List: Displays chosen tags
-                // Expanded(
-                //   child: _selectedTags.isEmpty
-                //       ? const Center(
-                //           child: Text(
-                //             'No tags selected yet.',
-                //             style: TextStyle(color: Colors.grey),
-                //           ),
-                //         )
-                //       : ListView.builder(
-                //           itemCount: _selectedTags.length,
-                //           itemBuilder: (context, index) {
-                //             final tag = _selectedTags[index];
-                //             return Card(
-                //               child: ListTile(
-                //                 title: Text(tag),
-                //                 trailing: IconButton(
-                //                   icon: const Icon(Icons.delete, color: Colors.red),
-                //                   onPressed: () => _removeTag(tag),
-                //                 ),
-                //               ),
-                //             );
-                //           },
-                //         ),
-                // ),
               
               const SizedBox(height: 10.0),
               
-              // // Button to navigate to the Recipe Page
-              // ElevatedButton(
-              //   onPressed: () {
-              //     // Navigate to the second page
-              //     Navigator.push(
-              //       context,
-              //       MaterialPageRoute(builder: (context) => IngredientSearchScreen()),
-              //     );
-              //   },
-              //   child: const Text('Go to Search Page'),
-              // ),
-              
-              
-              // // Button to navigate to the CreateRecipe Page
-              // ElevatedButton(
-              //   onPressed: () {
-              //     // Navigate to the second page
-              //     Navigator.push(
-              //       context,
-              //       MaterialPageRoute(builder: (context) => CreateRecipeScreen()),
-              //     );
-              //   },
-              //   child: const Text('Go to Create Recipe Page'),
-              // ),
-              
-              // Display area showing current selections
               Container(
-                height: 100, // Required so Flutter knows when to scroll
+                height: 200, // Required so Flutter knows when to scroll
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -447,7 +366,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   itemCount: _filteredRecipes.length,
                   itemBuilder: (context, index) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10.0),
+                      padding: const EdgeInsets.only(bottom: 5.0),
                       child: ElevatedButton(
                         onPressed: () {
                           // Navigate to the recipe page

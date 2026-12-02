@@ -235,12 +235,12 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
                       Expanded(
                         child: Text(
                           ingredient.name,
-                          style: const TextStyle(fontSize: 16),
+                          style: const TextStyle(fontSize: 15),
                         ),
                       ),
                       // Amount Text Box
                       SizedBox(
-                        width: 80,
+                        width: 40,
                         child: TextField(
                           controller: ingredient.amountController,
                           keyboardType: TextInputType.number,
@@ -330,23 +330,6 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
               },
             ),
             const SizedBox(height: 10.0),
-
-            // // INGREDIENTS INPUT
-            // TextField(
-            //   controller: _ingredientsController,
-            //   decoration: InputDecoration(
-            //     hintText: 'Ingredients...',
-            //     prefixIcon: const Icon(Icons.list),
-            //     border: OutlineInputBorder(
-            //       borderRadius: BorderRadius.circular(10.0),
-            //     ),
-            //     contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-            //   ),
-            //   onChanged: (value) {
-            //     // Handle ingredients changes here
-            //   },
-            // ),
-            // const SizedBox(height: 10.0),
 
             // DIRECTIONS INPUT
             TextField(
