@@ -8,6 +8,8 @@ import '../models/temp_recipe_model.dart';
 class ItemsListScreen extends StatelessWidget {
   const ItemsListScreen({super.key});
 
+  
+
   @override
   Widget build(BuildContext context) {
     final itemsRef = FirebaseFirestore.instance
@@ -60,3 +62,59 @@ class ItemsListScreen extends StatelessWidget {
     );
   }
 }
+
+
+// Custom Function 2: mergeIngredients
+// Merges ingredients from multiple recipes for shopping list
+List<Map<String, dynamic>> mergeIngredients(List<dynamic> allIngredients) {
+  final Map<String, Map<String, dynamic>> merged = {};
+
+  for (final item in allIngredients) {
+    final name = (item['name'] as String).toLowerCase().trim();
+    final amount = (item['amount'] as num).toDouble();
+    final key = name;
+
+    if (merged.containsKey(key)) {
+      merged[key]!['amount'] =
+        (merged[key]!['amount'] as double) + amount;
+    } else {
+      merged[key] = {
+        'name': name,
+        'amount': amount,
+      };
+    }
+  }
+
+  return merged.values.toList()
+    ..sort((a, b) =>
+      (a['name'] as String).compareTo(b['name'] as String));
+}
+
+// Custom Function 3: formatIngredient
+// Formats ingredient for display: "2 cups flour"
+String formatIngredient(
+  double amount,
+  String name,
+) {
+  // Remove trailing .0 for whole numbers
+  final amountStr = amount == amount.roundToDouble()
+    ? amount.toInt().toString()
+    : amount.toStringAsFixed(1);
+  return '$amountStr $name';
+}
+
+// Firestore Schema
+// Collection: recipes
+//   userId: String
+//   title: String
+//   description: String
+//   imageUrl: String
+//   prepTime: int (minutes)
+//   cookTime: int (minutes)
+//   servings: int
+//   difficulty: String (Easy | Medium | Hard)
+//   category: String (Breakfast | Lunch | Dinner | Dessert | Snack)
+  // ingredients: List<Map>
+  //   [{ name: 'flour', amount: 2.0}]
+//   rating: double
+//   isPublic: bool

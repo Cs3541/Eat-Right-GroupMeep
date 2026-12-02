@@ -36,6 +36,27 @@ class RecipeModel {
 
     return snapshot.docs.map((doc) {
       final data = doc.data();
+      
+      
+      final Map<String, Map<String, dynamic>> merged = {};
+      final allIngredients = data['ingredients'] as List<dynamic>? ?? [];
+        
+      for (final item in allIngredients) {
+        final name = (item['name'] as String).toLowerCase().trim();
+        final amount = (item['amount'] as num).toDouble();
+        final key = name;
+
+        if (merged.containsKey(key)) {
+          merged[key]!['amount'] =
+            (merged[key]!['amount'] as double) + amount;
+        } else {
+          merged[key] = {
+            'name': name,
+            'amount': amount,
+          };
+        }
+      }
+
       return RecipeModel(
         title: data['title'],
         creatorID: data['creatorID'],
@@ -45,7 +66,9 @@ class RecipeModel {
         tags: data['tags'],
         servings: (data['servings'] as num).toDouble(),
         minutes: (data['minutes'] as num).toDouble(),
-        ingredients: (data['ingredients'] as List<dynamic>? ?? []).map((e) => IngredientAmountModel.fromMap(e)).toList(),
+        ingredients: merged.values
+          .map((e) => IngredientAmountModel.fromMap(e))
+          .toList(),
         directions: data['directions'],
         notes: data['notes'],
         );
