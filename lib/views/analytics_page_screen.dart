@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import '../home_screen.dart';
 import 'nutrition_log_screen.dart';
 import 'energy_log_screen.dart';
-import 'planner_screen.dart'
-    show sumNutritionForEvents, sumCompletedNutritionForEvents;
+import 'planner_screen.dart' show sumNutritionForEvents, sumCompletedNutritionForEvents;
 
 
 
@@ -32,8 +31,9 @@ class _AnalyticsPageScreenState extends State<AnalyticsPageScreen> {
 
   Future<void> _loadTotals() async {
     final planned = await sumNutritionForEvents(
-      startDate: DateTime(2026, 11, 1)
+      startDate: DateTime(2026, 11, 1),
     );
+
 
     final eaten = await sumCompletedNutritionForEvents(
       startDate: DateTime(2026, 11, 1)
