@@ -127,21 +127,21 @@ class _BrowseScreenState extends State<BrowseScreen> {
           .toList();
     }
 
-    if (_selectedTags.isEmpty) {
-      taggedResults = results;
-    } else {
-      taggedResults = results
-          .where((recipe) => _selectedTags.every((tag) => recipe.tags.contains(tag)))
-          .toList();
-    }
+    // if (_selectedTags.isEmpty) {
+    //   taggedResults = results;
+    // } else {
+    //   taggedResults = results
+    //       .where((recipe) => _selectedTags.every((tag) => recipe.tags.contains(tag)))
+    //       .toList();
+    // }
 
     setState(() {
       if (_selectedSort == 'Servings') {
-        _filteredRecipes = taggedResults;
+        _filteredRecipes = results;
 
         _filteredRecipes.sort((a, b) => a.servings.compareTo(b.servings));
       } else {
-        _filteredRecipes = taggedResults;
+        _filteredRecipes = results;
       }
     });
   }
@@ -404,17 +404,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
               
               // const SizedBox(height: 10.0),
               
-              // Button to navigate to the Recipe Page
-              // ElevatedButton(
-              //   onPressed: () {
-              //     // Navigate to the second page
-              //     Navigator.push(
-              //       context,
-              //       MaterialPageRoute(builder: (context) => IngredientSearchScreen()),
-              //     );
-              //   },
-              //   child: const Text('Go to Search Page'),
-              // ),
+              // Button to navigate to the testing
+              ElevatedButton(
+                onPressed: () {
+                  // Navigate to the second page
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => TestBrowseScreen()),
+                  );
+                },
+                child: const Text('Go to Search Page'),
+              ),
               
               
               // // Button to navigate to the CreateRecipe Page
