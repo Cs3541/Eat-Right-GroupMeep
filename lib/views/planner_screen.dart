@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/nutrition_data.dart';
 import '../theme/app_theme.dart';
 
+
 void main() => runApp(const CalendarApp());
 
 class CalendarApp extends StatelessWidget {
