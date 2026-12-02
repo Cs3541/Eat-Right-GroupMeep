@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../home_screen.dart';
 import 'nutrition_log_screen.dart';
 import 'energy_log_screen.dart';
-import 'planner_screen.dart' show sumNutritionForEvents, sumCompletedNutritionForEvents;
+import 'planner_screen.dart';
+
 
 
 
@@ -31,14 +32,10 @@ class _AnalyticsPageScreenState extends State<AnalyticsPageScreen> {
 
   Future<void> _loadTotals() async {
     // 1) All events this month (endDate defaults to now)
-    final planned = await sumNutritionForEvents(
-      startDate: DateTime(2026, 11, 1),
-    );
+    final planned = await sumNutritionForEvents();
 
     // 2) Only completed events, same range
-    final eaten = await sumCompletedNutritionForEvents(
-      startDate: DateTime(2026, 11, 1),
-    );
+    final eaten = await sumCompletedNutritionForEvents();
 
     for (final e in planned) {
       debugPrint('planned ${e.key}: ${e.value.toStringAsFixed(2)}');
