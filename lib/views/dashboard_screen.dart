@@ -80,7 +80,7 @@ class _DashboardPageState extends State<DashboardPage>
                                   CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'EatRight Dashboard',
+                                  'Dashboard',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 23,
