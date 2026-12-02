@@ -15,10 +15,10 @@ class HealthyArticle {
     Map<String, dynamic> data,
   ) {
     return HealthyArticle(
-      title: data['title'] ?? '',
-      source: data['source'] ?? '',
-      category: data['category'] ?? '',
-      articleUrl: data['articleUrl'] ?? '',
+      title: data['Title'] ?? '',
+      source: data['Source'] ?? '',
+      category: data['Category'] ?? '',
+      articleUrl: data['URL'] ?? '',
     );
   }
 }

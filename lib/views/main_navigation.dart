@@ -51,10 +51,10 @@ class _MainNavigationScreenState
         // Screens available when logged in
         final List<Widget> loggedInScreens = [
           HomeScreen(),
+          CalendarApp(),
           DashboardPage(),
           BrowseScreen(),
           CreateRecipeScreen(),
-          CalendarApp(),
           AnalyticsPageScreen(),
           ProfileScreen(),
         ];
@@ -68,13 +68,17 @@ class _MainNavigationScreenState
         final List<Widget> screens =
             isLoggedIn ? loggedInScreens : loggedOutScreens;
 
-        // Navigation items
+        
         final List<BottomNavigationBarItem> navItems =
             isLoggedIn
                 ? const [
                     BottomNavigationBarItem(
                       icon: Icon(Icons.home),
                       label: 'Home',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.calendar_today),
+                      label: 'Planner',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.dashboard),
@@ -87,10 +91,6 @@ class _MainNavigationScreenState
                     BottomNavigationBarItem(
                       icon: Icon(Icons.add_box),
                       label: 'Create',
-                    ),
-                    BottomNavigationBarItem(
-                      icon: Icon(Icons.calendar_today),
-                      label: 'Planner',
                     ),
                     BottomNavigationBarItem(
                       icon: Icon(Icons.analytics),

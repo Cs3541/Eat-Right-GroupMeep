@@ -1,11 +1,56 @@
 
 import 'package:flutter/material.dart';
-import '../presenters/auth_presenter.dart';
-import '../models/nutrition_goals_model.dart';
-import '../theme/app_theme.dart';
+import 'presenters/auth_presenter.dart';
+import 'models/nutrition_goals_model.dart';
+import 'theme/app_theme.dart';
+import 'views/planner_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<NutritionGoals?> _goalsFuture;
+
+  double caloriesConsumed = 0;
+  double fatConsumed = 0;
+  double carbohydratesConsumed = 0;
+  double proteinConsumed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _goalsFuture = NutritionGoals.fetchGoals();
+    _loadTodayMacros();
+  }
+
+  Future<void> _loadTodayMacros() async {
+    final today = DateTime.now();
+
+    try {
+      final totals = await sumNutritionForEvents(
+        startDate: today,
+        endDate: today,
+      );
+
+      final macroMap = Map<String, double>.fromEntries(totals);
+
+      if (!mounted) return;
+
+      setState(() {
+        caloriesConsumed = macroMap['calories'] ?? 0;
+        proteinConsumed = macroMap['protein_g'] ?? 0;
+        carbohydratesConsumed =
+            macroMap['carbohydrate_g'] ?? 0;
+        fatConsumed = macroMap['fat_g'] ?? 0;
+      });
+    } catch (e) {
+      debugPrint('Error loading today\'s nutrition totals: $e');
+    }
+  }
 
   String _motivation() {
     final messages = [
@@ -24,12 +69,6 @@ class HomeScreen extends StatelessWidget {
     final presenter = AuthPresenter();
     final email = presenter.getCurrentUserEmail() ?? "Guest";
 
-    // REPLACE WITH FUNCTION TO GET PLANNER + NUTRITION LOG MACROS
-    const double caloriesConsumed = 0;
-    const double fatConsumed = 0;
-    const double carbohydratesConsumed = 0;
-    const double proteinConsumed = 0;
-
     return Scaffold(
       backgroundColor: AppTheme.lightGreen,
       body: SingleChildScrollView(
@@ -39,7 +78,6 @@ class HomeScreen extends StatelessWidget {
           children: [
             const SizedBox(height: 30),
 
-            
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
@@ -79,8 +117,6 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-
-                 
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
@@ -103,7 +139,6 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            
             Card(
               color: Colors.white,
               elevation: 2,
@@ -175,7 +210,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 16),
 
                     FutureBuilder<NutritionGoals?>(
-                      future: NutritionGoals.fetchGoals(),
+                      future: _goalsFuture,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState ==
                             ConnectionState.waiting) {
@@ -189,7 +224,9 @@ class HomeScreen extends StatelessWidget {
                         if (snapshot.hasError) {
                           return const Text(
                             'Unable to load nutrition goals.',
-                            style: TextStyle(color: AppTheme.darkBrown),
+                            style: TextStyle(
+                              color: AppTheme.darkBrown,
+                            ),
                           );
                         }
 
@@ -198,7 +235,9 @@ class HomeScreen extends StatelessWidget {
                         if (goals == null) {
                           return const Text(
                             'Set your nutrition goals in your profile.',
-                            style: TextStyle(color: AppTheme.darkBrown),
+                            style: TextStyle(
+                              color: AppTheme.darkBrown,
+                            ),
                           );
                         }
 
@@ -247,9 +286,8 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            
             FutureBuilder<NutritionGoals?>(
-              future: NutritionGoals.fetchGoals(),
+              future: _goalsFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState ==
                     ConnectionState.waiting) {
@@ -263,7 +301,9 @@ class HomeScreen extends StatelessWidget {
                 if (snapshot.hasError) {
                   return const Text(
                     'Unable to load nutrition progress.',
-                    style: TextStyle(color: AppTheme.darkBrown),
+                    style: TextStyle(
+                      color: AppTheme.darkBrown,
+                    ),
                   );
                 }
 
@@ -272,7 +312,9 @@ class HomeScreen extends StatelessWidget {
                 if (goals == null) {
                   return const Text(
                     'Set your nutrition goals in your profile to see progress.',
-                    style: TextStyle(color: AppTheme.darkBrown),
+                    style: TextStyle(
+                      color: AppTheme.darkBrown,
+                    ),
                   );
                 }
 
