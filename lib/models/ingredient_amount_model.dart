@@ -10,7 +10,7 @@ class IngredientAmountModel{
   factory IngredientAmountModel.fromMap(Map<String, dynamic> map) {
     return IngredientAmountModel(
       name: map['name'] ?? '',
-      amount: map['amount'] ?? 0,
+      amount: map['amount'] ?? 0.toDouble(),
     );
   }
   // 1. Convert child object to a Map

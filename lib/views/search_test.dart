@@ -1,38 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/temp_recipe_model.dart';
 
-class ItemModel {
-  final String id;
-  final String title;
-  final String description;
-
-  ItemModel({
-    required this.id,
-    required this.title,
-    required this.description,
-  });
-
-  // Converts a Firestore DocumentSnapshot into an ItemModel
-  factory ItemModel.fromFirestore(
-    DocumentSnapshot<Map<String, dynamic>> snapshot,
-    SnapshotOptions? options,
-  ) {
-    final data = snapshot.data();
-    return ItemModel(
-      id: snapshot.id,
-      title: data?['title'] ?? 'No Title',
-      description: data?['description'] ?? '',
-    );
-  }
-
-  // Converts an ItemModel back to a Map for writing to Firestore
-  Map<String, dynamic> toFirestore() {
-    return {
-      'title': title,
-      'description': description,
-    };
-  }
-}
 
 // Import your ItemModel file here
 
@@ -43,14 +12,14 @@ class ItemsListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final itemsRef = FirebaseFirestore.instance
         .collection('recipes')
-        .withConverter<ItemModel>(
-          fromFirestore: ItemModel.fromFirestore,
+        .withConverter<TempRecipeModel>(
+          fromFirestore: TempRecipeModel.fromFirestore,
           toFirestore: (item, _) => item.toFirestore(),
         );
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Items')),
-      body: StreamBuilder<QuerySnapshot<ItemModel>>(
+      body: StreamBuilder<QuerySnapshot<TempRecipeModel>>(
         stream: itemsRef.snapshots(),
         builder: (context, snapshot) {
           // 1. Handle Errors
@@ -79,7 +48,7 @@ class ItemsListScreen extends StatelessWidget {
               final item = items[index];
               return ListTile(
                 title: Text(item.title),
-                subtitle: Text(item.description),
+                subtitle: Text(item.directions),
                 onTap: () {
                   // Handle item tap
                 },
