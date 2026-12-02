@@ -171,7 +171,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Search & Filter'),
+          title: const Text('Browse Recipes'),
         ),
         body: Padding(
           padding: const EdgeInsets.all(10.0),
@@ -350,19 +350,24 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   height: 24, // Total vertical space the divider occupies
                 ),
               
-              const SizedBox(height: 10.0),
+              // const SizedBox(height: 10.0),
+              
+                const Text(
+                  'Results:',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
               
               Container(
-                height: 200, // Required so Flutter knows when to scroll
+                height: 165, // Required so Flutter knows when to scroll
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: Colors.grey[200],
                   borderRadius: BorderRadius.circular(8),
                 ),
 
                 child: _filteredRecipes.isNotEmpty? ListView.builder(
-                  padding: const EdgeInsets.all(10.0),
+                  padding: const EdgeInsets.all(5.0),
                   itemCount: _filteredRecipes.length,
                   itemBuilder: (context, index) {
                     return Padding(
