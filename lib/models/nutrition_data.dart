@@ -15,6 +15,14 @@ class NutritionData {
 
   static const String nameField = 'name';
 
+  /// The fields returned by [getFieldValues], in this order.
+  static const List<String> macroFields = [
+    'calories',
+    'protein_g',
+    'carbohydrate_g',
+    'fat_g',
+  ];
+
   // ---------------------------------------------------------------------------
   // Loading
   // ---------------------------------------------------------------------------
@@ -76,23 +84,23 @@ class NutritionData {
     return _rows.keys.where((n) => n.toLowerCase().contains(q)).toList();
   }
 
-  /// Returns the requested [fields] for the entry called [name] as
-  /// field name -> value.
+  /// Returns `calories`, `protein_g`, `carbohydrate_g` and `fat_g` for the
+  /// entry called [name] as field name -> value (see [macroFields]).
   ///
-  /// Numeric fields come back as `double`, the `name` field as `String`,
-  /// and empty cells as `null`.
-  /// Throws [ArgumentError] if [name] or any field doesn't exist.
-  Map<String, Object?> getFieldValues(String name, List<String> fields) {
+  /// Values come back as `double`, and empty cells as `null`.
+  /// Throws [ArgumentError] if [name] doesn't exist or the CSV is missing
+  /// one of these fields.
+  Map<String, Object?> getFieldValues(String name) {
     final row = _rows[name];
     if (row == null) {
       throw ArgumentError.value(name, 'name', 'No entry with this name');
     }
-    _checkFields(fields);
+    _checkFields(macroFields);
 
     final result = <String, Object?>{};
-    for (final field in fields) {
+    for (final field in macroFields) {
       final raw = row[field]!;
-      result[field] = field == nameField ? raw : _toDouble(raw, field, name);
+      result[field] = _toDouble(raw, field, name);
     }
     return result;
   }
