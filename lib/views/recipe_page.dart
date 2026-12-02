@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:groupmeepeatright/models/recipe_model.dart';
 
 class ExampleIngredientModel {
   final String name;
@@ -8,7 +9,9 @@ class ExampleIngredientModel {
 }
 
 class RecipePage extends StatefulWidget {
-  const RecipePage({super.key});
+  final RecipeModel recipe;
+
+  const RecipePage({super.key, required this.recipe});
 
   @override
   State<RecipePage> createState() => _RecipeScreenState();
@@ -17,43 +20,45 @@ class RecipePage extends StatefulWidget {
 class _RecipeScreenState extends State<RecipePage> {
 
 
-  String title = 'Recipe Title';
-  final String recipeId = 'recipeID';
-  final String createdBy = 'John Chef';
-  double rating = 4.8;
-  String imageTEMP = 'img.jpg';
-  List<String> tags = ['tag1', 'tag2', 'tag3'];
-  int servings = 2;
-  double minutes = 30.0;
-  static final Map<double, ExampleIngredientModel> ingredientsAmounts = {
-    1.0: ExampleIngredientModel(name: 'butter', measurement: 'cup'),
-    2.0: ExampleIngredientModel(name: 'flour', measurement: 'lb'),
-    3.0: ExampleIngredientModel(name: 'sugar', measurement: 'g'),
-  };
-  String directions = 'Insert directions here';
-  String notes = 'Insert notes here';
+  // String title = 'Recipe Title';
+  // final String recipeId = 'recipeID';
+  // final String createdBy = 'John Chef';
+  // double rating = 4.8;
+  // String imageTEMP = 'img.jpg';
+  // List<String> tags = ['tag1', 'tag2', 'tag3'];
+  // int servings = 2;
+  // double minutes = 30.0;
+  // static final Map<double, ExampleIngredientModel> ingredientsAmounts = {
+  //   1.0: ExampleIngredientModel(name: 'butter', measurement: 'cup'),
+  //   2.0: ExampleIngredientModel(name: 'flour', measurement: 'lb'),
+  //   3.0: ExampleIngredientModel(name: 'sugar', measurement: 'g'),
+  // };
+  // String directions = 'Insert directions here';
+  // String notes = 'Insert notes here';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 16.0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.star, color: Colors.amber, size: 20),
-                  SizedBox(width: 4),
-                  Text(
-                    rating.toString(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        title: Text(widget.recipe.title),
+
+        //THE STUFF BELOW WAS MEANT TO BE IMPLEMENTED WITH A RATING SYSTEM BUT THERE WASN'T TIME
+          // actions: [
+          //   Padding(
+          //     padding: const EdgeInsets.only(right: 16.0),
+          //     child: Row(
+          //       mainAxisSize: MainAxisSize.min,
+          //       children: [
+          //         Icon(Icons.star, color: Colors.amber, size: 20),
+          //         SizedBox(width: 4),
+          //         Text(
+          //           rating.toString(),
+          //           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          //         ),
+          //       ],
+          //     ),
+          //   ),
+          // ],
         ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -70,8 +75,8 @@ class _RecipeScreenState extends State<RecipePage> {
                 border: Border.all(color: Colors.black),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 30.0),
-              child: const Center(
-                child: Text('<Yummy food picture>'), //THIS IS WHERE THE IMAGE WILL GO
+              child: Center(
+                child: Text(widget.recipe.image), //THIS IS WHERE THE IMAGE WILL GO
               ),
             ),
 
@@ -87,21 +92,21 @@ class _RecipeScreenState extends State<RecipePage> {
                   
                 //CREATED BY
                   Expanded(
-                    child: Text('Posted by: $createdBy'),
+                    child: Text('Posted by: ${widget.recipe.creatorEmail}'),
                   ),
 
                 const SizedBox(width: 12.0), // Spacing between text
 
                 //SERVINGS
                   Expanded(
-                    child: Text('Serves: $servings'),
+                    child: Text('Serves: ${widget.recipe.servings}'),
                   ),
 
                 const SizedBox(width: 12.0), // Spacing between text
                 
                 //TIME
                   Expanded(
-                    child: Text('Time: $minutes'),
+                    child: Text('Minutes: ${widget.recipe.minutes}'),
                   ),
 
                 ],
@@ -125,7 +130,11 @@ class _RecipeScreenState extends State<RecipePage> {
                           child: Column(
                             children: [
                               Text('Ingredients:'),
-                              Text(ingredientsAmounts.entries.map((entry) => '${entry.value.name} (${entry.key} ${entry.value.measurement})').join(', ')),
+                              
+                            // THIS WAS MEANT TO WORK WITH THE INGREDIENTS AMOUNTS MAP
+                              // Text(ingredientsAmounts.entries.map((entry) => '${entry.value.name} (${entry.key} ${entry.value.measurement})').join(', ')),
+                              
+                              Text(widget.recipe.ingredients)
                             ],
                           ),
                         ),
@@ -148,7 +157,6 @@ class _RecipeScreenState extends State<RecipePage> {
                   ),
                 ),
             
-                // 3B. SECOND INNER COLUMN (Red Outline)
                 Expanded(
                   child: Column(
                     children: [
@@ -161,7 +169,7 @@ class _RecipeScreenState extends State<RecipePage> {
                           child: Column(
                             children: [
                               Text('Directions:'),
-                              Text(directions),
+                              Text(widget.recipe.directions),
                             ],
                           ),
                         ),
@@ -175,7 +183,7 @@ class _RecipeScreenState extends State<RecipePage> {
                           child: Column(
                             children: [
                               Text('Notes:'),
-                              Text(notes),
+                              Text(widget.recipe.notes),
                             ],
                           ),
                         ),
@@ -194,7 +202,7 @@ class _RecipeScreenState extends State<RecipePage> {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 30.0),
               child: Center(
-                child: Text('Taglist: $tags'),
+                child: Text('Taglist: ${widget.recipe.tags}'),
               ),
             ),
           ],

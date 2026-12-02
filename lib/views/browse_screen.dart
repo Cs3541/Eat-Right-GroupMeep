@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:groupmeepeatright/models/recipe_model.dart';
 import 'recipe_page.dart';
-import 'create_recipe_screen.dart';
-
-
+import '../presenters/recipe_presenter.dart';
 
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
@@ -12,7 +11,149 @@ class BrowseScreen extends StatefulWidget {
 }
 
 class _BrowseScreenState extends State<BrowseScreen> {
-  final TextEditingController _searchController = TextEditingController();
+
+//TAG STUFF {
+
+// 1. Source list of available tags
+  final List<String> _allTags = [
+    'Breakfast',
+    'Lunch',
+    'Dinner',
+    'Dessert',
+    'Snack',
+    'Vegan',
+    'Gluten-Free',
+    'Pasta',
+    'Baked',
+    'Italian',
+    'Persian',
+    'Chinese',
+  ];
+
+  // 2. State lists for filtering and selection
+  List<String> _filteredTags = [];
+  final List<String> _selectedTags = [];
+
+  // 3. Controllers to manage text and focus state
+  final TextEditingController _tagSearchController =TextEditingController();
+  final FocusNode _tagSearchFocusNode = FocusNode();
+  bool _isTagSearchFocused = false;
+
+  // Filter the source list based on search query
+  void _filterTags(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredTags = List.from(_allTags);
+      } else {
+        _filteredTags = _allTags
+            .where((tag) => tag.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+      }
+    });
+  }
+
+  // Add tag to the selected list (preventing duplicates)
+  void _selectTag(String tag) {
+    setState(() {
+      if (!_selectedTags.contains(tag)) {
+        _selectedTags.add(tag);
+      }
+      // Optional: Clear search and close dropdown after selection
+      _tagSearchController.clear();
+      _filteredTags = List.from(_allTags);
+      _tagSearchFocusNode.unfocus();
+    });
+  }
+
+  // Remove tag from the selected list
+  void _removeTag(String tag) {
+    setState(() {
+      _selectedTags.remove(tag);
+    });
+  }
+
+
+// } TAG STUFF
+
+
+  final RecipePresenter presenter = RecipePresenter();
+  bool _isLoading = true;
+
+  
+  List<RecipeModel> get recipes => presenter.recipes;
+  
+  List<RecipeModel> _filteredRecipes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecipes();
+    _filteredRecipes = recipes;
+    _filteredTags = List.from(_allTags);
+
+    // Listen for focus changes to show/hide the search list
+    _tagSearchFocusNode.addListener(() {
+      setState(() {
+        _isTagSearchFocused = _tagSearchFocusNode.hasFocus;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _tagSearchController.dispose();
+    _tagSearchFocusNode.dispose();
+    super.dispose();
+  }
+
+
+  // 3. Filter logic triggered on text change
+  void _runFilter(String enteredKeyword) {
+    List<RecipeModel> results = [];
+    List<RecipeModel> taggedResults = [];
+    if (enteredKeyword.isEmpty) {
+      results = recipes;
+    } 
+    if (_selectedSearch == 'Creator') {
+      results = recipes
+          .where((recipe) =>
+              recipe.creatorEmail.toLowerCase().contains(enteredKeyword.toLowerCase()))
+          .toList();
+    } else {
+      results = recipes
+          .where((recipe) =>
+              recipe.title.toLowerCase().contains(enteredKeyword.toLowerCase()))
+          .toList();
+    }
+
+    if (_selectedTags.isEmpty) {
+      taggedResults = results;
+    } else {
+      taggedResults = results
+          .where((recipe) => _selectedTags.every((tag) => recipe.tags.contains(tag)))
+          .toList();
+    }
+
+    setState(() {
+      if (_selectedSort == 'Servings') {
+        _filteredRecipes = taggedResults;
+
+        _filteredRecipes.sort((a, b) => b.servings.compareTo(a.servings));
+      } else {
+        _filteredRecipes = taggedResults;
+
+        _filteredRecipes.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+      }
+    });
+  }
+
+  
+  Future<void> _loadRecipes() async {
+    await presenter.loadRecipes();
+    setState(() => _isLoading = false);
+  }
+  
   
   // State for SearchBy dropdown
   String? _selectedSearch;
@@ -20,307 +161,230 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   // State for SortBy dropdown
   String? _selectedSort;
-  final List<String> _sortOptions = ['Rating', 'Alphabetical(title)', 'Date Posted'];
-
-  // State for FilterMealType dropdown
-  String? _filterMealType;
-  final List<String> _filterMealTypeOptions = ['Breakfast', 'Lunch', 'Dinner'];
-
-  // State for FilterIngredients dropdown
-  String? _filterIngredients;
-  final List<String> _filterIngredientsOptions = ['Ingredient1', 'Ingredient2', 'Ingredient3'];
-
-  // State for FilterEthnicity dropdown
-  String? _filterEthnicity;
-  final List<String> _filterEthnicityOptions = ['Italian', 'Mexican', 'Indian'];
-
-  // State for FilterOther dropdown
-  String? _filterOther;
-  final List<String> _filterOtherOptions = ['Baked Goods', 'Pasta', 'Salads'];
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  final List<String> _sortOptions = ['Alphabetical(title)', 'Servings'];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search & Filter'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(10.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Search Bar at the top
-            TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search items...',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
+    return GestureDetector(
+      // Tapping outside the search bar unfocuses it and hides the list
+      onTap: () => FocusScope.of(context).unfocus(),
+    
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Search & Filter'),
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(10.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 40.0, // Desired height
+                width: 250.0, // Desired width
+                child: TextField(
+                  onChanged: (value) => _runFilter(value),
+                  decoration: InputDecoration(
+                    labelText: 'Search...',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    isDense: true, // Reduces default vertical height
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20.0),
+                    ),
+                  ),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
               ),
-              onChanged: (value) {
-                // Handle search query changes here
-              },
-            ),
-            const SizedBox(height: 10.0),
+              const SizedBox(height: 10.0),
 
-            // 2. Two Dropdown Menus Next to Each Other
-            Row(
-              children: [
-                // First Dropdown
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _selectedSearch,
-                    decoration: InputDecoration(
-                      labelText: 'Search By',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
+              // 2. Two Dropdown Menus Next to Each Other
+              Row(
+                children: [
+                  // First Dropdown
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedSearch,
+                      decoration: InputDecoration(
+                        labelText: 'Search By',
+                        isDense: true, // Reduces default vertical height
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10.0),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 5.0),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
+                      items: _searchOptions.map((String search) {
+                        return DropdownMenuItem<String>(
+                          value: search,
+                          child: Text(search),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        setState(() {
+                          _selectedSearch = newValue;
+                        });
+                      },
                     ),
-                    items: _searchOptions.map((String search) {
-                      return DropdownMenuItem<String>(
-                        value: search,
-                        child: Text(search),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedSearch = newValue;
-                      });
-                    },
+                  ),
+                  const SizedBox(width: 5.0), // box for spacing
+
+                  // Second Dropdown
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedSort,
+                      decoration: InputDecoration(
+                        labelText: 'Sort By',
+                        isDense: true, // Reduces default vertical height
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10.0),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 5.0),
+                      ),
+                      items: _sortOptions.map((String sort) {
+                        return DropdownMenuItem<String>(
+                          value: sort,
+                          child: Text(sort, overflow: TextOverflow.ellipsis),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        setState(() {
+                          _selectedSort = newValue;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10.0),
+
+              SizedBox(
+                height: 40.0, // Desired height
+                width: 250.0, // Desired width
+                child: TextField(
+                  controller: _tagSearchController,
+                  focusNode: _tagSearchFocusNode,
+                  onChanged: _filterTags,
+                  decoration: InputDecoration(
+                    labelText: 'Add Tags to Filter...',
+                    // prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: _isTagSearchFocused
+                        ? IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _tagSearchController.clear();
+                              _filterTags('');
+                              _tagSearchFocusNode.unfocus();
+                            },
+                          )
+                        : null,
+                    isDense: true, // Reduces default vertical height
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20.0),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12.0), // box for spacing
+              ),
 
-                // Second Dropdown
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _selectedSort,
-                    decoration: InputDecoration(
-                      labelText: 'Sort By',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
+
+                // First List: Appears ONLY when the search bar is focused
+                if (_isTagSearchFocused)
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    margin: const EdgeInsets.only(top: 8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    items: _sortOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
+                    child: _filteredTags.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(child: Text('No matching tags')),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: _filteredTags.length,
+                            itemBuilder: (context, index) {
+                              final tag = _filteredTags[index];
+                              final isAlreadySelected =
+                                  _selectedTags.contains(tag);
+
+                              return ListTile(
+                                title: Text(tag),
+                                trailing: Icon(
+                                  isAlreadySelected
+                                      ? Icons.check_circle
+                                      : Icons.add_circle_outline,
+                                  color: isAlreadySelected ? Colors.green : null,
+                                ),
+                                onTap: () => _selectTag(tag),
+                              );
+                            },
+                          ),
+                  ),
+
+                const SizedBox(height: 10),
+                const Text(
+                  'Selected Tags:',
+                    style: TextStyle(fontSize: 15),
+                ),
+                if (_selectedTags.isNotEmpty) ...[
+                  Wrap(
+                    spacing: 8.0,
+                    children: _selectedTags.map((item) {
+                      return Chip(
+                        label: Text(item),
+                        onDeleted: () => _removeTag(item),
                       );
                     }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedSort = newValue;
-                      });
-                    },
                   ),
+                ],
+                const Divider(
+                  color: Colors.black,
+                  thickness: 1,
+                  height: 24, // Total vertical space the divider occupies
                 ),
-              ],
-            ),
-            const SizedBox(height: 10.0),
-
-            const Text(
-              "Filter:"
-            ),
-            // 3. Filter section
-            Row(
-              children: [
-                // Filter by Meal Type
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterMealType,
-                    decoration: InputDecoration(
-                      labelText: 'Meal Type',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterMealTypeOptions.map((String search) {
-                      return DropdownMenuItem<String>(
-                        value: search,
-                        child: Text(search),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterMealType = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-                // Filter by Ingredients
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterIngredients,
-                    decoration: InputDecoration(
-                      labelText: 'Ingredients',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterIngredientsOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterIngredients = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
               
-                // Filter by Ethnicity
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterEthnicity,
-                    decoration: InputDecoration(
-                      labelText: 'Ethnicity',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
+              const SizedBox(height: 10.0),
+              
+              Container(
+                height: 200, // Required so Flutter knows when to scroll
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+
+                child: _filteredRecipes.isNotEmpty? ListView.builder(
+                  padding: const EdgeInsets.all(10.0),
+                  itemCount: _filteredRecipes.length,
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 5.0),
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // Navigate to the recipe page
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => RecipePage(recipe: _filteredRecipes[index])
+                            ),
+                          );
+                        },
+                        child: Text(_filteredRecipes[index].title),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterEthnicityOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterEthnicity = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-                // Filter by Other
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _filterOther,
-                    decoration: InputDecoration(
-                      labelText: 'Other',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
-                    ),
-                    items: _filterOtherOptions.map((String sort) {
-                      return DropdownMenuItem<String>(
-                        value: sort,
-                        child: Text(sort, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _filterOther = newValue;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 6.0), // box for spacing
-
-
-              ],
-            ),
-            const SizedBox(height: 10.0),
-            
-            // Button to navigate to the Recipe Page
-            ElevatedButton(
-              onPressed: () {
-                // Navigate to the second page
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => RecipePage()),
-                );
-              },
-              child: const Text('Go to Recipe Page'),
-            ),
-            
-            
-            // Button to navigate to the CreateRecipe Page
-            ElevatedButton(
-              onPressed: () {
-                // Navigate to the second page
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => CreateRecipeScreen()),
-                );
-              },
-              child: const Text('Go to Create Recipe Page'),
-            ),
-            
-            // Display area showing current selections
-            Container(
-              height: 100, // Required so Flutter knows when to scroll
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Recipe 1'),
-                    SizedBox(height: 10),
-                    Text('Recipe 2'),
-                    SizedBox(height: 10),
-                    Text('Recipe 3'),
-                    SizedBox(height: 10),
-                    Text('Recipe 4'),
-                    SizedBox(height: 10),
-                    Text('Recipe 5'),
-                    SizedBox(height: 10),
-                    Text('Recipe 6'),
-                    SizedBox(height: 10),
-                    Text('Recipe 7'),
-                    SizedBox(height: 10),
-                    Text('Recipe 8'),
-                    SizedBox(height: 10),
-                    Text('Recipe 9'),
-                    SizedBox(height: 10),
-                    Text('Recipe 10'),
-                  ],
-                ),
-              ),
-            ),
-
-            // Expanded(
-            //   child: Center(
-            //     child: Text(
-            //       'Search: "${_searchController.text}"\n'
-            //       'Search By: ${_selectedSearch ?? "None"}\n'
-            //       'Sort By: ${_selectedSort ?? "None"}\n'
-            //       'Filter Meal Type: ${_filterMealType ?? "None"}\n'
-            //       'Filter Ethnicity: ${_filterEthnicity ?? "None"}\n'
-            //       'Filter Other: ${_filterOther ?? "None"}',
-            //       textAlign: TextAlign.center,
-            //       style: const TextStyle(fontSize: 16.0, color: Colors.grey),
-            //     ),
-            //   ),
-            // ),
-          ],
+                    );
+                  },
+                ): const Text('No results found'),
+              ), // End of Container for displaying filtered recipes
+            ],
+          ),
         ),
       ),
     );
